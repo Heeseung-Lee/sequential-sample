@@ -25,8 +25,8 @@ outcome and the shape checks were removed.
   response ends the trial. Feedback (1.5 s) shows the three features together at their
   places with Correct!/Incorrect!. A response with RT ≤ 0.1 s adds a 2 s warning ("Too fast!"). The summary screen after every block shows the block accuracy (% correct, n/N trials).
 - **Testing**: 2 blocks × 144 trials (18 epochs of the 8 stimuli, `NSTMREP_TEST`). One block
-  uses order a-b-c and the other a-c-b. The block order is random per participant, or set
-  with `?first=abc|acb`.
+  uses order a-b-c and the other a-c-b. The block order alternates across participants
+  (DataPipe conditions, see Setup), or is set with `?first=abc|acb`.
 - **Places**: they follow the presentation order: 1st top, 2nd bottom-left, 3rd
   bottom-right. So in `abc` b is bottom-left and c bottom-right, and in `acb` the reverse.
   Each block uses a new set of fractals.
@@ -93,12 +93,15 @@ They can be combined with `first=`, e.g. `index.html?skipscreen=1&ntest=10&first
    branch, root.
 4. **Pilot**: open `…/index.html?PROLIFIC_PID=TEST1`. Use a new ID for every run, because
    one attempt per ID is allowed per browser.
-5. **Prolific**: two studies, one per first testing block (exact counterbalancing):
-   - `https://heeseung-lee.github.io/sequential-sample/index.html?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}&first=abc`
-   - the same URL ending in `&first=acb`.
-   Both use the same Google Forms, so give both studies the same completion codes. Exclude
-   participants of the other study (and of earlier versions) on Prolific. Without `first`
-   the order is random per participant.
+5. **Prolific**: one study with
+   `https://heeseung-lee.github.io/sequential-sample/index.html?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}`.
+   The order of the two testing blocks is balanced by DataPipe: turn on **Assign
+   conditions in sequence** with **2** conditions. Each new session (after the start
+   dialog) takes the next number: 0 = abc first, 1 = acb first. If DataPipe does not answer
+   within 5 s the order is drawn at random. `?first=abc|acb` overrides both. The data
+   record `order_source` (`datapipe` / `random` / `url`) and `pipe_condition`. Sessions
+   that stop early also take a number, so completers are only roughly balanced.
+   Exclude participants of earlier versions on Prolific.
 6. `index.html` loads the Prolific integrity script with the token copied from
    attention_cues. Replace it if Prolific gives a different token for this study.
 

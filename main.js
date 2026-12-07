@@ -76,7 +76,7 @@ let redirect_url = FORM_URL_COMPLETED;
 //   ?first=abc or ?first=acb     presentation order of the first testing block
 // Any other value is ignored (random assignment).
 // version of this experiment, saved with the data (v2: 2 screening blocks, 10 in a row)
-const EXP_VERSION = 'v2-2screen-10row';
+const EXP_VERSION = 'v2-2screen-10row';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (chosen so that a typical
 // session takes about 40 min; keep the instruction slides in step)
 const NSTMREP_TEST = 18;
@@ -92,6 +92,32 @@ const URL_FIRST_ORDER = (function () {
 const DATAPIPE_URL = 'https://pipe.jspsych.org/api/data/';
 const DATAPIPE_EXPERIMENT_ID = 'KoQzcbOFST6o';
 const DATAPIPE_READY = (DATAPIPE_EXPERIMENT_ID.indexOf('REPLACE') !== 0);
+
+// order of the two testing blocks, balanced across participants: DataPipe's "Assign
+// conditions in sequence" (2 conditions) hands out 0, 1, 0, 1, ...; 0 = abc first,
+// 1 = acb first. ?first= in the URL takes precedence; in a local check, or if DataPipe
+// cannot be reached within PIPE_CONDITION_TIMEOUT_MS, the order is drawn at random.
+const PIPE_CONDITION_URL = 'https://pipe.jspsych.org/api/condition/';
+const PIPE_CONDITION_TIMEOUT_MS = 5000;
+async function _pipeCondition() {
+  if (LOCAL_TEST || !DATAPIPE_READY) {
+    return null;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(function () { ctrl.abort(); }, PIPE_CONDITION_TIMEOUT_MS);
+  try {
+    const resp = await fetch(PIPE_CONDITION_URL, {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': '*/*'},
+      body: JSON.stringify({experimentID: DATAPIPE_EXPERIMENT_ID}), signal: ctrl.signal,
+    });
+    const body = await resp.json();
+    return (((body !== null) && (typeof body.condition === 'number')) ? body.condition : null);
+  } catch (error) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // partial results after every block (separate files, prefixed "partial_"), so a crash
 // or closed tab loses at most one block; the complete file is saved before the final
@@ -414,6 +440,8 @@ var time_dim;
 var time_gap;
 var test_orders;
 var order_from_url;
+var order_source;
+var pipe_condition;
 var stm1;
 var stm2;
 var stm3;
@@ -1387,9 +1415,23 @@ async function experimentInit() {
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
   rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
-  // presentation order of the two testing blocks (within participants)
-  test_orders = ((URL_FIRST_ORDER !== null) ? [URL_FIRST_ORDER] : [((util.randint(0, 2) === 0) ? 'abc' : 'acb')]);
-  test_orders.push(((test_orders[0] === 'abc') ? 'acb' : 'abc'));
+  // presentation order of the two testing blocks (within participants): URL, else
+  // DataPipe's sequential condition, else random
+  pipe_condition = ((URL_FIRST_ORDER === null) ? (await _pipeCondition()) : null);
+  let _first;
+  if ((URL_FIRST_ORDER !== null)) {
+      _first = URL_FIRST_ORDER;
+      order_source = 'url';
+  } else {
+      if (((pipe_condition === 0) || (pipe_condition === 1))) {
+          _first = ((pipe_condition === 0) ? 'abc' : 'acb');
+          order_source = 'datapipe';
+      } else {
+          _first = ((util.randint(0, 2) === 0) ? 'abc' : 'acb');
+          order_source = 'random';
+      }
+  }
+  test_orders = [_first, ((_first === 'abc') ? 'acb' : 'abc')];
   order_from_url = ((URL_FIRST_ORDER !== null) ? 1 : 0);
   stm1 = [0, 0, 0];
   stm2 = [0, 0, 1];
@@ -1995,6 +2037,8 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("nstmrep", nstmrep);
     psychoJS.experiment.addData("test_orders", test_orders);
     psychoJS.experiment.addData("order_from_url", order_from_url);
+    psychoJS.experiment.addData("order_source", order_source);
+    psychoJS.experiment.addData("pipe_condition", ((pipe_condition === null) ? "" : pipe_condition));
     psychoJS.experiment.addData("exp_version", EXP_VERSION);
     psychoJS.experiment.addData("time_dim", time_dim);
     psychoJS.experiment.addData("time_gap", time_gap);
