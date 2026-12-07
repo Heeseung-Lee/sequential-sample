@@ -2,11 +2,15 @@
  * Main *
  *************/
 // variant: sequential_sample
-// The three features (fractals) of a flag are shown one at a time, each at its own place
-// on the flag, with a delay of T s between them (T = 0 or 1 s, between participants;
-// screening always uses T = 0). Testing: two type III blocks, presentation order a-b-c
-// in one and a-c-b in the other (a, b: the two features each 75% predictive on their
-// own; c: the feature that is 50% on its own), in a random block order per participant.
+// The three features (fractals) of a flag sit on the corners of an equilateral triangle
+// centred on the fixation cross. On the stimulus clock, the first feature (top corner)
+// is shown from 0 s until the response, the second from 0.5 to 1 s and the third from
+// 2 to 2.5 s (each at its own bottom corner); F/K is accepted for 3 s from the third
+// onset. Testing: two type III blocks, order a-b-c in one and a-c-b in the other (a, b:
+// the two features each 75% predictive on their own; c: 50% on its own), in a random
+// block order per participant. The feature shown 1st is on top, the 2nd bottom-left and
+// the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening uses the
+// same timing and places with a random feature order per block. No shape checks.
 
 import { core, data, sound, util, visual, hardware } from './lib/psychojs-2025.2.4.js';
 const { PsychoJS } = core;
@@ -66,16 +70,13 @@ if (!LOCAL_TEST) {
 // form for this participant (set on the final screen); also used if saving fails
 let redirect_url = FORM_URL_COMPLETED;
 
-// Delay condition (between participants) and the order of the two testing blocks
-// (within participants) are drawn at random unless set in the study URL:
-//   ?delay=0 or ?delay=1        T in s (e.g. one Prolific study per delay condition)
-//   ?first=abc or ?first=acb    presentation order of the first testing block
+// The order of the two testing blocks (within participants) is drawn at random unless
+// set in the URL:
+//   ?first=abc or ?first=acb     presentation order of the first testing block
 // Any other value is ignored (random assignment).
-const DELAY_CHOICES = [0, 1];
-const URL_DELAY = (function () {
-  const v = Number.parseFloat(_urlParams.get('delay'));
-  return (DELAY_CHOICES.indexOf(v) >= 0) ? v : null;
-})();
+// testing block length: NSTMREP_TEST epochs of the 8 stimuli (chosen so that a typical
+// session takes about 40 min; keep the instruction slides in step)
+const NSTMREP_TEST = 18;
 const URL_FIRST_ORDER = (function () {
   const v = _urlParams.get('first');
   return ((v === 'abc') || (v === 'acb')) ? v : null;
@@ -211,7 +212,6 @@ psychoJS.start({
     {'name': 'images/instruction/instruction.006.jpeg', 'path': 'images/instruction/instruction.006.jpeg'},
     {'name': 'images/instruction/instruction.007.jpeg', 'path': 'images/instruction/instruction.007.jpeg'},
     {'name': 'images/instruction/instruction.008.jpeg', 'path': 'images/instruction/instruction.008.jpeg'},
-    {'name': 'images/instruction/instruction.009.jpeg', 'path': 'images/instruction/instruction.009.jpeg'},
     {'name': 'images/fractals/1.png', 'path': 'images/fractals/1.png'},
     {'name': 'images/fractals/2.png', 'path': 'images/fractals/2.png'},
     {'name': 'images/fractals/3.png', 'path': 'images/fractals/3.png'},
@@ -408,9 +408,7 @@ var itime_precue;
 var time_resp;
 var time_feed;
 var time_dim;
-var delay_screen;
-var delay_test;
-var delay_from_url;
+var time_gap;
 var test_orders;
 var order_from_url;
 var stm1;
@@ -437,9 +435,9 @@ var type5_C;
 var screen_type1_dim;
 var nCombo_master;
 var unit_height;
-var pos_A;
-var pos_B;
-var pos_C;
+var pos_top;
+var pos_left;
+var pos_right;
 var size_Stim;
 var size_Precue;
 var size_Flag_w;
@@ -615,6 +613,7 @@ async function saveFinalResults() {
 // passing: a feature whose best one-feature rule is right on 6/8 stimuli is wrong on
 // its 2 "exceptions", and each epoch puts those 2 at fixed slots 4 trials apart, so
 // such a rule can never get more than 5 right in a row.
+//   1 such feature (type V): its exceptions at 2,6; rest at 1,3,4,5,7,8
 //   2 such features (type III): rest at 1,3,5,7; one feature's exceptions at 2,6 and
 //     the other's at 4,8 (which feature goes where is random per epoch)
 //   3 such features (type IV): prototypes at 1,5; the features' exception pairs at
@@ -633,7 +632,9 @@ function _screenOrder(ans, nEpochs) {
     else if ((wrongFlip.length === 2)) { exc.push(wrongFlip); }
   }
   let pairs, restPos;
-  if ((exc.length === 2)) {
+  if ((exc.length === 1)) {
+    pairs = [[1, 5]]; restPos = [0, 2, 3, 4, 6, 7];
+  } else if ((exc.length === 2)) {
     pairs = [[1, 5], [3, 7]]; restPos = [0, 2, 4, 6];
   } else if ((exc.length === 3)) {
     pairs = [[1, 5], [2, 6], [3, 7]]; restPos = [0, 4];
@@ -693,9 +694,10 @@ function _perm3() {
   return p;
 }
 
-// onset (s, from the start of the stimulus routine) of the k-th feature shown (k = 0..2)
-function _seqOnset(k, delay) {
-  return (k * (time_dim + delay));
+// onset (s, from the start of the stimulus routine) of the k-th feature shown (k = 0..2):
+// 0, time_dim, and 2 * time_dim + time_gap (0, 0.5 and 2 s)
+function _seqOnset(k) {
+  return ((k === 0) ? 0 : ((k === 1) ? time_dim : ((2 * time_dim) + time_gap)));
 }
 
 // equilateral triangle (pointing up) of the given side, centred on its centroid
@@ -1064,7 +1066,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe three images of each flag appear one at a time.\nRespond after the third image appears.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image of each flag appears first and stays on.\nThe two other images then appear briefly below it, one after the other.\nRespond after the third image appears.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1228,6 +1230,8 @@ var probe_row_y;
 var probe_when;
 var _probe_allKeys;
 var probeComponents;
+// NOTE: no shape checks in this version. The probe routine below is kept from
+// attention_cues but is not scheduled (see trial_loopLoopBegin).
 function probeRoutineBegin(snapshot, when) {
   return async function () {
     TrialHandler.fromSnapshot(snapshot); // ensure that .thisN vals are up to date
@@ -1357,9 +1361,9 @@ async function experimentInit() {
   
           nblocks = 2; // testing blocks: one with order a-b-c, one with a-c-b
   nstm = 8;
-  nstmrep = 15; // 15 epochs * 8 = 120 type III trials per testing block
+  nstmrep = NSTMREP_TEST; // epochs of the 8 stimuli per testing block
   ntrials = (nstm * nstmrep);
-  npractice_blocks = 3; // screening: type I, type IV, then type III on the other two features
+  npractice_blocks = 3; // screening: type I, type IV, then type V (informative slot on top in I and V)
   // screening block: up to nscreen_train trials with feedback, passed at once by
   // nCombo_master correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
@@ -1373,24 +1377,17 @@ async function experimentInit() {
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
   time_precue = 0.5; // empty flag before the first feature
-  time_dim = 0.5; // each feature is shown alone for this long
+  time_dim = 0.5; // 2nd and 3rd features: shown for this long (the 1st stays until the response)
+  time_gap = 1; // blank between the offset of the 2nd feature and the onset of the 3rd
   time_resp = 3; // response window, from the onset of the last feature
   time_feed = 1.5;
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
-  rt_too_fast = 0.3; // responses this fast (s, from the last feature's onset) get a warning
+  rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
-  // delay between features: T for the testing blocks (between participants), 0 in screening
-  delay_screen = 0;
-  delay_test = ((URL_DELAY !== null) ? URL_DELAY : DELAY_CHOICES[util.randint(0, DELAY_CHOICES.length)]);
-  delay_from_url = ((URL_DELAY !== null) ? 1 : 0);
   // presentation order of the two testing blocks (within participants)
   test_orders = ((URL_FIRST_ORDER !== null) ? [URL_FIRST_ORDER] : [((util.randint(0, 2) === 0) ? 'abc' : 'acb')]);
   test_orders.push(((test_orders[0] === 'abc') ? 'acb' : 'abc'));
   order_from_url = ((URL_FIRST_ORDER !== null) ? 1 : 0);
-  // shape checks per testing block (see probeRoutineBegin): probe_seq[2*i] / [2*i+1]
-  // are the start / end checks of block i+1; mapping and shape are each balanced over
-  // all checks
-  probe_seq = _probeSeq((2 * nblocks));
   stm1 = [0, 0, 0];
   stm2 = [0, 0, 1];
   stm3 = [0, 1, 0];
@@ -1412,19 +1409,19 @@ async function experimentInit() {
   type5_A = [0, 0, 0, 1, 1, 1, 1, 0];
   type5_B = [0, 0, 1, 1, 1, 0, 0, 1];
   type5_C = [0, 1, 0, 1, 0, 1, 1, 0];
-  // features on an equilateral triangle (side unit_height) centred on the
-  // flag/fixation cross: A top, B bottom-left, C bottom-right
-  unit_height = 0.3;
-  pos_A = [0, (unit_height / Math.sqrt(3))];
-  pos_B = [((- unit_height) / 2), ((- unit_height) / (2 * Math.sqrt(3)))];
-  pos_C = [(unit_height / 2), ((- unit_height) / (2 * Math.sqrt(3)))];
+  // the three corners of an equilateral triangle (side unit_height) whose centroid is the
+  // flag centre / fixation cross
+  unit_height = 0.24; // 0.8 x the original 0.3 (features closer together)
+  pos_top = [0, (unit_height / Math.sqrt(3))];
+  pos_left = [((- unit_height) / 2), ((- unit_height) / (2 * Math.sqrt(3)))];
+  pos_right = [(unit_height / 2), ((- unit_height) / (2 * Math.sqrt(3)))];
   size_Stim = 0.15;
   size_Precue = 0.05;
   size_Flag_w = (1024 / 768);
   size_Flag_h = 1;
   size_fix = 0.03;
   width_fix = 0.01;
-  show_fix = false; // fixation cross at the flag centre (precue and stimulus): off
+  show_fix = true; // fixation cross at the flag centre (precue and stimulus)
   size_probe_tri = 0.08; // shape check: side of the triangle
   size_probe_sq = 0.064; // shape check: side of the square (about the same extent)
   // 6 fractals per block
@@ -1480,7 +1477,7 @@ async function experimentInit() {
   instructionClock = new util.Clock();
   // Run 'Begin Experiment' code from code_instruction
   baseimagedir = "images/instruction";
-  image_files = [(baseimagedir + "/instruction.001.jpeg"), (baseimagedir + "/instruction.002.jpeg"), (baseimagedir + "/instruction.003.jpeg"), (baseimagedir + "/instruction.004.jpeg"), (baseimagedir + "/instruction.005.jpeg"), (baseimagedir + "/instruction.006.jpeg"), (baseimagedir + "/instruction.007.jpeg"), (baseimagedir + "/instruction.008.jpeg"), (baseimagedir + "/instruction.009.jpeg")];
+  image_files = [(baseimagedir + "/instruction.001.jpeg"), (baseimagedir + "/instruction.002.jpeg"), (baseimagedir + "/instruction.003.jpeg"), (baseimagedir + "/instruction.004.jpeg"), (baseimagedir + "/instruction.005.jpeg"), (baseimagedir + "/instruction.006.jpeg"), (baseimagedir + "/instruction.007.jpeg"), (baseimagedir + "/instruction.008.jpeg")];
   image_index = 0;
   n_images = image_files.length;
   exit_intro = false;
@@ -1993,11 +1990,10 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("ntrials", ntrials);
     psychoJS.experiment.addData("nstm", nstm);
     psychoJS.experiment.addData("nstmrep", nstmrep);
-    psychoJS.experiment.addData("delay_test", delay_test);
-    psychoJS.experiment.addData("delay_from_url", delay_from_url);
     psychoJS.experiment.addData("test_orders", test_orders);
     psychoJS.experiment.addData("order_from_url", order_from_url);
     psychoJS.experiment.addData("time_dim", time_dim);
+    psychoJS.experiment.addData("time_gap", time_gap);
     psychoJS.experiment.addData("time_resp", time_resp);
     psychoJS.experiment.addData("local_test", (LOCAL_TEST ? 1 : 0));
     psychoJS.experiment.addData("bot_webdriver_start", ((navigator.webdriver === true) ? 1 : 0));
@@ -2005,7 +2001,6 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("screen_size", [window.screen.width, window.screen.height]);
     psychoJS.experiment.addData("window_size", [window.innerWidth, window.innerHeight]);
     psychoJS.experiment.addData("stimidx", stimidx);
-    psychoJS.experiment.addData("probe_seq", JSON.stringify(probe_seq));
     
     // the Routine "init_exp" was not non-slip safe, so reset the non-slip timer
     routineTimer.reset();
@@ -2123,10 +2118,9 @@ function block_loopLoopBegin(block_loopLoopScheduler, snapshot) {
 }
 
 
-// sequential presentation of the current block (set in init_block): delay between
-// features, slot shown 1st / 2nd / 3rd, place of each slot, and the order name
-// ('abc' / 'acb' in testing blocks; the slot letters, e.g. 'BCA', in screening)
-var iblock_delay = 0;
+// sequential presentation of the current block (set in init_block): slot shown 1st / 2nd /
+// 3rd, place of each slot, and the order name ('abc' / 'acb' in testing blocks; the slot
+// letters, e.g. 'BCA', in screening)
 var seq_slots = [0, 1, 2];
 var slot_pos = [];
 var seq_order = '';
@@ -2232,9 +2226,6 @@ function trial_loopLoopBegin(trial_loopLoopScheduler, snapshot) {
       trial_loopLoopScheduler.add(test_introRoutineBegin(snapshot));
       trial_loopLoopScheduler.add(test_introRoutineEachFrame());
       trial_loopLoopScheduler.add(test_introRoutineEnd(snapshot));
-      trial_loopLoopScheduler.add(probeRoutineBegin(snapshot, 'start'));
-      trial_loopLoopScheduler.add(probeRoutineEachFrame());
-      trial_loopLoopScheduler.add(probeRoutineEnd(snapshot));
       trial_loopLoopScheduler.add(readyRoutineBegin(snapshot));
       trial_loopLoopScheduler.add(readyRoutineEachFrame());
       trial_loopLoopScheduler.add(readyRoutineEnd(snapshot));
@@ -2250,9 +2241,6 @@ function trial_loopLoopBegin(trial_loopLoopScheduler, snapshot) {
       trial_loopLoopScheduler.add(fast_warningRoutineBegin(snapshot));
       trial_loopLoopScheduler.add(fast_warningRoutineEachFrame());
       trial_loopLoopScheduler.add(fast_warningRoutineEnd(snapshot));
-      trial_loopLoopScheduler.add(probeRoutineBegin(snapshot, 'end'));
-      trial_loopLoopScheduler.add(probeRoutineEachFrame());
-      trial_loopLoopScheduler.add(probeRoutineEnd(snapshot));
       trial_loopLoopScheduler.add(summary_trialRoutineBegin(snapshot));
       trial_loopLoopScheduler.add(summary_trialRoutineEachFrame());
       trial_loopLoopScheduler.add(summary_trialRoutineEnd(snapshot));
@@ -2687,8 +2675,9 @@ function init_blockRoutineBegin(snapshot) {
     } else {
         if ((itraining === 1)) {
             if ((iblock === 1)) {
+                // type I on a random slot, which is shown first (top, stays on)
                 idx_type = util.randint(0, 3);
-                screen_type1_dim = idx_type; // block 3 uses the other two features
+                screen_type1_dim = idx_type;
                 if ((idx_type === 0)) {
                     ians_block = type1_A;
                 } else {
@@ -2706,20 +2695,10 @@ function init_blockRoutineBegin(snapshot) {
                     ians_block = type4;
                 } else {
                     if ((iblock === 3)) {
-                        // type III on the two features not informative in block 1
-                        // (idx_type = block 1's feature: 0=A -> BC, 1=B -> AC, 2=C -> AB)
-                        idx_type = screen_type1_dim;
-                        if ((idx_type === 0)) {
-                            ians_block = type3_BC;
-                        } else {
-                            if ((idx_type === 1)) {
-                                ians_block = type3_AC;
-                            } else {
-                                if ((idx_type === 2)) {
-                                    ians_block = type3_AB;
-                                }
-                            }
-                        }
+                        // type V: one slot (idx_type, random) is 75% on its own and the
+                        // other two 50%; the 75% slot is shown first (top, stays on)
+                        idx_type = util.randint(0, 3);
+                        ians_block = [type5_A, type5_B, type5_C][idx_type];
                     }
                 }
             }
@@ -2733,19 +2712,25 @@ function init_blockRoutineBegin(snapshot) {
     idx_As = istimidx.slice(0, 2);
     idx_Bs = istimidx.slice(2, 4);
     idx_Cs = istimidx.slice(4);
-    // sequential presentation: place of each slot on the flag, and the order in which
-    // the slots are shown (testing: from this block's order name; screening: random),
-    // both fixed within the block; the delay is T in testing and 0 in screening
-    slot_pos = _perm3().map(function (j) { return [pos_A, pos_B, pos_C][j]; });
+    // sequential presentation, fixed within the block: the order in which the slots are
+    // shown (testing: from the block's order name; screening: random), and the place of
+    // each slot by its position in that order: 1st top, 2nd bottom-left, 3rd bottom-right
     if ((itraining === 0)) {
-        iblock_delay = delay_test;
         seq_order = test_orders[idx_block];
         seq_slots = ROLE_SLOTS[seq_order].slice();
     } else {
-        iblock_delay = delay_screen;
         seq_slots = _perm3();
+        if (((iblock === 1) || (iblock === 3))) {
+            // the informative slot (type I) / the 75% slot (type V) is shown first, the
+            // other two in random order
+            seq_slots = [idx_type].concat(seq_slots.filter(function (j) { return (j !== idx_type); }));
+        }
         seq_order = seq_slots.map(function (j) { return SLOT_NAMES[j]; }).join('');
     }
+    slot_pos = [null, null, null];
+    slot_pos[seq_slots[0]] = pos_top;
+    slot_pos[seq_slots[1]] = pos_left;
+    slot_pos[seq_slots[2]] = pos_right;
     // screening blocks 2-3: exception-spaced trial order (see _screenOrder); block 1
     // and the testing blocks use the usual random order
     screen_seq = null;
@@ -2770,13 +2755,11 @@ function init_blockRoutineBegin(snapshot) {
         instruct_block = "";
     }
     if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe three images of an emblem appear one at a time. After the third image appears, report the identity by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first and stays on; the two other images then appear briefly below it, one after the other. After the third image appears, report the identity by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe three images of an emblem appear one at a time. After the third image appears, report the identity by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first and stays on; the two other images then appear briefly below it, one after the other. After the third image appears, report the identity by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     }
     if ((itraining === 0)) {
-        // what changes from the screening blocks: the pause between images (if any)
-        instruct_block = (instruct_block + ((iblock_delay > 0) ? "\n\nIn the testing blocks, there is a short pause between the images." : "\n\nAs in the screening blocks, the images appear one right after another."));
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
         if ((iblock === 1)) {
             // remind the testing-phase payment rules before the first testing block
@@ -2918,7 +2901,6 @@ function init_blockRoutineEnd(snapshot) {
     psychoJS.experiment.addData("idx_As", idx_As);
     psychoJS.experiment.addData("idx_Bs", idx_Bs);
     psychoJS.experiment.addData("idx_Cs", idx_Cs);
-    psychoJS.experiment.addData("block_delay", iblock_delay);
     psychoJS.experiment.addData("seq_order", seq_order);
     psychoJS.experiment.addData("seq_slots", JSON.stringify(seq_slots));
     psychoJS.experiment.addData("slot_pos", JSON.stringify(slot_pos));
@@ -3208,7 +3190,8 @@ var stimulusMaxDuration;
 var stimulusComponents;
 var seq_images = [];   // ImageStim of the features shown 1st / 2nd / 3rd
 // Stimulus routine: the empty flag stays on; the k-th feature shown (slot seq_slots[k])
-// appears alone at its place for time_dim s from _seqOnset(k, delay); F/K is accepted from
+// appears at its place from _seqOnset(k), the first until the routine ends and the
+// second and third for time_dim s each; F/K is accepted from
 // the onset of the third feature (t_resp_on) for time_resp s, and a response ends the
 // routine. Times are on the routine clock; seq_onsets_drawn holds the flip times.
 function stimulusRoutineBegin(snapshot) {
@@ -3234,7 +3217,7 @@ function stimulusRoutineBegin(snapshot) {
       _slotImages[j].setImage(_slotLocs[j]);
     }
     seq_images = seq_slots.map(function (j) { return _slotImages[j]; });
-    seq_onsets = [0, 1, 2].map(function (k) { return _seqOnset(k, iblock_delay); });
+    seq_onsets = [0, 1, 2].map(function (k) { return _seqOnset(k); });
     seq_onsets_drawn = [NaNVal, NaNVal, NaNVal];
     t_resp_on = seq_onsets[2];
     itime_resp = time_resp;
@@ -3297,12 +3280,12 @@ function stimulusRoutineEachFrame() {
       }
     });
     
-    // the three features, one at a time (the previous one goes off in the same frame
-    // the next one comes on when the delay is 0)
+    // the three features: the first stays on until the routine ends; the second and the
+    // third are each shown for time_dim s
     for (let k = 0; k < 3; k++) {
       const img = seq_images[k];
       const tOn = seq_onsets[k];
-      const tOff = (tOn + time_dim);
+      const tOff = ((k === 0) ? Infinity : (tOn + time_dim));
       if (img.status === PsychoJS.Status.STARTED && t >= (tOff - frameTol)) {
         img.tStop = t;
         img.frameNStop = frameN;
@@ -3780,7 +3763,6 @@ function summary_trialRoutineEnd(snapshot) {
       psychoJS.experiment.addData("nCombo", nCombo);
       psychoJS.experiment.addData("fastwarning", fastwarning);
       // sequential presentation of this trial
-      psychoJS.experiment.addData("block_delay", iblock_delay);
       psychoJS.experiment.addData("seq_order", seq_order);
       const _bits = [istms[0], istms[1], istms[2]];
       const _fracs = [idx_A, idx_B, idx_C];
@@ -3895,6 +3877,8 @@ function feedback_blockRoutineBegin(snapshot) {
       // over trials run so far: practice levels can end early
       pcorrect = (util.round(((ncorrect / ntrial_scored) * 100)) / 100);
       itxt_block_feedback = ("Correct proportion of this block = " + pcorrect.toString());
+      // shown on every block's summary screen
+      const _acc_line = ("Your accuracy in this block: " + Math.round((pcorrect * 100)).toString() + "% correct (" + ncorrect.toString() + "/" + ntrial_scored.toString() + " trials).");
       if ((pcorrect < 0.55)) {
           igrade_block = "\n\nYour score in this block: Insufficient\n\nThe task seems to have been quite difficult.\nPlease review the instructions carefully.";
       } else {
@@ -3946,7 +3930,7 @@ function feedback_blockRoutineBegin(snapshot) {
               }
               itxt_block_incentive = (itxt_block_incentive + "\n\nYou have completed all testing blocks!\n\nBonus per block:\n" + _rows.join("\n") + "\n\nTotal testing bonus: " + _fmtBonus(testing_bonus) + "\nTotal payment: $" + base_payment.toFixed(2) + " base + $" + Math.max(0, testing_bonus).toFixed(2) + " bonus = $" + total_payment.toFixed(2) + "\n(A negative total bonus counts as $0.)");
           }
-          itxt_block_feedback = ("Testing block " + iblock.toString() + "/" + nblocks.toString() + " completed.\n\n" + itxt_block_incentive);
+          itxt_block_feedback = ("Testing block " + iblock.toString() + "/" + nblocks.toString() + " completed.\n\n" + _acc_line + "\n" + itxt_block_incentive);
       } else {
           pcorrect_total = NaNVal;
           if (mastered_block) {
@@ -3967,6 +3951,9 @@ function feedback_blockRoutineBegin(snapshot) {
               itxt_block_feedback = "You did not answer " + nCombo_master.toString() + " trials correctly in a row within " + intrain.toString() + " trials" + ((nscreen_test > 0) ? (", and you answered " + ntest_correct.toString() + "/" + nscreen_test.toString() + " test trials correctly (at least " + nscreen_test_pass.toString() + " needed)") : "") + ".\nThe study ends here. You will receive $" + total_payment.toFixed(2) + " ($" + fail_payment.toFixed(2) + " + $" + screening_bonus.toFixed(2) + " screening bonus).";
           }
       }
+      if ((itraining === 1)) {
+          itxt_block_feedback = (_acc_line + "\n\n" + itxt_block_feedback);
+      }
       itxt_block_feedback = (itxt_block_feedback + "\n\nPress the space bar to proceed!");
       // log this block's summary and upload all data so far before showing the summary screen
       psychoJS.experiment.addData("itraining", itraining);
@@ -3983,7 +3970,6 @@ function feedback_blockRoutineBegin(snapshot) {
       psychoJS.experiment.addData("ntest_correct", ((itraining === 1) ? ntest_correct : NaNVal));
       psychoJS.experiment.addData("failed_practice", failed_practice);
       psychoJS.experiment.addData("ntrials_block", (ctrial - 1));
-      psychoJS.experiment.addData("block_delay", iblock_delay);
       psychoJS.experiment.addData("seq_order", seq_order);
       // bot indices of this block (recorded only; flags = number of the 4 criteria met)
       if ((botBlock !== null)) {

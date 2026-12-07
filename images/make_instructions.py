@@ -1,8 +1,13 @@
 """Make the instruction slides of the sequential_sample experiment.
 
-Slides 1, 2, 3, 6 and 9 are copied unchanged from ../attention_cues/images/instruction.
-Slides 4 (task: sequential images), 5 (shape check), 7 (procedure) and 8 (payment) are
-drawn here (1024 x 768, gray background, Helvetica), in the style of the originals.
+No shape checks in this variant, so there are 8 slides:
+  1-3  copied unchanged from ../attention_cues/images/instruction (001-003)
+  4    task (top image stays, 2nd and 3rd below) drawn here
+  5    finger placement (F and K only)         attention_cues 006 with E/O removed
+  6    procedure                               drawn here
+  7    payment                                 drawn here
+  8    end                                     attention_cues 009
+(1024 x 768, gray background, Helvetica, in the style of the originals)
 
 Run from this folder:  python3 make_instructions.py
 """
@@ -20,14 +25,12 @@ FONT = '/System/Library/Fonts/Helvetica.ttc'
 
 # study numbers shown on the slides (keep in step with main.js)
 N_TEST_BLOCKS = 2
-N_TEST_TRIALS = 120
+N_TEST_TRIALS = 144
 N_SCREEN_BLOCKS = 3
 N_COMBO = 7
 N_SCREEN_MAX = 130
 TIME_RESP = 3
-N_PROBES = 2 * N_TEST_BLOCKS
-N_PROBE_REJECT = 2
-DURATION_MIN = '30\u201340'
+DURATION_MIN = '40'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
 FAIL_PAY = 0.5
@@ -100,6 +103,9 @@ FLAG = Image.open(os.path.join(HERE, 'flags', 'flag.jpeg')).convert('RGB')
 FLAG_BOX = (281, 119, 736, 722)               # flag bounding box in flag.jpeg
 # fractal places in flag.jpeg pixels: top, bottom-left, bottom-right (as on the old slides)
 PLACES = [(531, 307), (448, 457), (606, 457)]
+# the triangle in the experiment is 0.8 x the original: shrink it about its centroid
+_cx, _cy = sum(p[0] for p in PLACES) / 3, sum(p[1] for p in PLACES) / 3
+PLACES = [(round(_cx + 0.8 * (x - _cx)), round(_cy + 0.8 * (y - _cy))) for x, y in PLACES]
 FRAC_PX = 175
 
 
@@ -107,9 +113,9 @@ def frac(i):
     return Image.open(os.path.join(HERE, 'fractals', '%d.png' % i)).convert('RGBA')
 
 
-def mini_flag(fractal_img, place, height):
+def mini_flag(fractal_imgs, places, height):
     im = FLAG.copy()
-    if fractal_img is not None:
+    for fractal_img, place in zip(fractal_imgs, places):
         f = fractal_img.resize((FRAC_PX, FRAC_PX), Image.LANCZOS)
         im.paste(f, (place[0] - FRAC_PX // 2, place[1] - FRAC_PX // 2), f)
     im = im.crop(FLAG_BOX)
@@ -126,55 +132,65 @@ def slide4():
     im = blank()
     d = ImageDraw.Draw(im)
     title_footer(d, 'Task')
-    center_lines(d, 76, [
+    center_lines(d, 72, [
         'On each trial, you will see a flag with three images.',
-        'The images appear one at a time, each at its own place on the flag.',
+        'The top image appears first and stays on until you respond.',
+        'The two other images then appear briefly below it, one after the other.',
         'After the third image appears, decide whether the flag belongs to',
-        'Unit F or Unit K: press ‘F’ for Unit F and ‘K’ for Unit K',
+        'Unit F or Unit K: press \u2018F\u2019 for Unit F and \u2018K\u2019 for Unit K',
         'within %d seconds. Feedback will tell you whether you were correct.' % TIME_RESP,
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
-    hgt = 260
-    flags = [mini_flag(fr[k], PLACES[k], hgt) for k in range(3)]
+    hgt = 240
+    flags = [mini_flag([fr[0]], [PLACES[0]], hgt),
+             mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
+             mini_flag([fr[0], fr[2]], [PLACES[0], PLACES[2]], hgt)]
     fw = flags[0].width
     gapx = 90
     x0 = (W - (3 * fw + 2 * gapx)) // 2
-    y0 = 250
+    y0 = 262
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        center_label = ['1st image', '2nd image', '3rd image'][k]
-        lw = d.textlength(center_label, font=F_BODY_B)
-        d.text((x + (fw - lw) / 2, y0 + hgt + 10), center_label, font=F_BODY_B, fill=BLACK)
+        label = ['1st: top image', '2nd image', '3rd image'][k]
+        lw = d.textlength(label, font=F_BODY_B)
+        d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < 2:
             arrow(d, x + fw + 18, x + fw + gapx - 14, y0 + hgt // 2)
     # hand on the F/K keys (from the original task slide) under the third flag
     hand = Image.open(os.path.join(SRC, 'instruction.004.jpeg')).convert('RGB').crop((415, 565, 585, 695))
     hx = x0 + 2 * (fw + gapx) + (fw - hand.width) // 2
-    im.paste(hand, (hx, 568))
-    d.text((x0 - 10, 590), 'Respond after the third image.', font=F_SMALL, fill=BLACK)
-    d.text((x0 - 10, 616), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
-    d.text((x0 - 10, 640), 'at the same place within a block.', font=F_SMALL, fill=BLACK)
+    im.paste(hand, (hx, 572))
+    d.text((x0 - 10, 580), 'The top image stays on until you respond.', font=F_SMALL, fill=BLACK)
+    d.text((x0 - 10, 606), 'Respond after the third image.', font=F_SMALL, fill=BLACK)
+    d.text((x0 - 10, 632), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
+    d.text((x0 - 10, 656), 'at the same place within a block.', font=F_SMALL, fill=BLACK)
     return im
 
 
-def slide5():
-    # keep the flag drawing of the original shape-check slide; redraw the text above it
-    im = Image.open(os.path.join(SRC, 'instruction.005.jpeg')).convert('RGB')
+def slide_fingers():
+    # attention_cues finger slide without the E/O (shape check) keys and text
+    im = Image.open(os.path.join(SRC, 'instruction.006.jpeg')).convert('RGB')
     d = ImageDraw.Draw(im)
-    d.rectangle([0, 100, W, 395], fill=GRAY)
-    center_lines(d, 118, [
-        'At the start and at the end of each testing block, a white triangle or square',
-        'will appear at the center of the flag.',
-        'Just below it, the flag shows which key matches which shape;',
-        'this mapping changes every time.',
-        'Press the matching key, ‘E’ or ‘O’. There is no time limit and no feedback.',
-        'These checks confirm that you are paying attention, so please answer carefully.',
-    ], F_BODY)
-    center_lines(d, 312, [
-        'Important: if you answer %d or more of the %d shape checks incorrectly,' % (N_PROBE_REJECT, N_PROBES),
-        'your submission will be rejected.',
-    ], F_BODY_B)
+    f_key = font(22)
+    # a plain key (R: x 350-412, y 265-327) with its letter erased, pasted over E and O
+    plain = im.crop((350, 265, 413, 328))
+    ImageDraw.Draw(plain).rectangle([4, 4, 58, 58], fill=GRAY)
+    for x0, letter in ((280, 'E'), (700, 'O')):
+        d.rectangle([x0 - 2, 263, x0 + 64, 330], fill=GRAY)
+        im.paste(plain, (x0, 265))
+        w = d.textlength(letter, font=f_key)
+        d.text((x0 + 31 - w / 2, 284), letter, font=f_key, fill=BLACK)
+    # text above the keyboard
+    d.rectangle([0, 82, W, 180], fill=GRAY)
+    center_lines(d, 86, [
+        'Please keep your index fingers on their keys throughout the task:',
+        '\u2018F\u2019 (left) for Unit F and \u2018K\u2019 (right) for Unit K.',
+    ], F_BODY, gap=30)
+    # legend: index fingers only, centred
+    legend = im.crop((100, 545, 500, 585))
+    d.rectangle([0, 540, W, 590], fill=GRAY)
+    im.paste(legend, ((W - legend.width) // 2, 545))
     return im
 
 
@@ -191,8 +207,9 @@ def slide7():
               'will end, and you will not continue to the remaining parts of the study.' % (N_COMBO, N_SCREEN_MAX), False)]),
         (-1, []),
         (0, [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)]),
-        (1, [('In the testing blocks, there may be a short pause between the three images. '
-              'Keep your attention on the flag until the third image appears.', False)]),
+        (1, [('In all blocks, the top image appears first and stays on, and the other two images '
+              'appear briefly below it, one after the other. Keep your attention on the flag '
+              'until the third image appears.', False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
@@ -231,10 +248,13 @@ def slide8():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for n in (1, 2, 3, 6, 9):
-        name = 'instruction.%03d.jpeg' % n
-        shutil.copyfile(os.path.join(SRC, name), os.path.join(OUT, name))
-    for n, fn in ((4, slide4), (5, slide5), (7, slide7), (8, slide8)):
+    for f in os.listdir(OUT):
+        if f.startswith('instruction.'):
+            os.remove(os.path.join(OUT, f))
+    for src_n, n in ((1, 1), (2, 2), (3, 3), (9, 8)):
+        shutil.copyfile(os.path.join(SRC, 'instruction.%03d.jpeg' % src_n), os.path.join(OUT, 'instruction.%03d.jpeg' % n))
+    # slide7 = procedure, slide8 = payment (function names kept from the 9-slide version)
+    for n, fn in ((4, slide4), (5, slide_fingers), (6, slide7), (7, slide8)):
         fn().save(os.path.join(OUT, 'instruction.%03d.jpeg' % n), quality=95)
     print('wrote', sorted(os.listdir(OUT)))
 
