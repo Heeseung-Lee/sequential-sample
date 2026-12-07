@@ -9,8 +9,9 @@
 // onset. Testing: two type III blocks, order a-b-c in one and a-c-b in the other (a, b:
 // the two features each 75% predictive on their own; c: 50% on its own), in a random
 // block order per participant. The feature shown 1st is on top, the 2nd bottom-left and
-// the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening uses the
-// same timing and places with a random feature order per block. No shape checks.
+// the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening: 2 blocks
+// (type I, then type V, each with its informative feature on top) with the same timing,
+// passed by 10 correct in a row within 130 trials. No shape checks.
 
 
 
@@ -67,6 +68,8 @@ let redirect_url = FORM_URL_COMPLETED;
 // set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the first testing block
 // Any other value is ignored (random assignment).
+// version of this experiment, saved with the data (v2: 2 screening blocks, 10 in a row)
+const EXP_VERSION = 'v2-2screen-10row';
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (chosen so that a typical
 // session takes about 40 min; keep the instruction slides in step)
 const NSTMREP_TEST = 18;
@@ -1356,7 +1359,7 @@ async function experimentInit() {
   nstm = 8;
   nstmrep = NSTMREP_TEST; // epochs of the 8 stimuli per testing block
   ntrials = (nstm * nstmrep);
-  npractice_blocks = 3; // screening: type I, type IV, then type V (informative slot on top in I and V)
+  npractice_blocks = 2; // screening: type I, then type V (informative slot on top in both)
   // screening block: up to nscreen_train trials with feedback, passed at once by
   // nCombo_master correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
@@ -1366,7 +1369,7 @@ async function experimentInit() {
   nscreen_test_pass = 13;
   ntrials_practice = (nscreen_train + nscreen_test); // longest screening block
   nstmrep_practice = Math.ceil((ntrials_practice / nstm)); // 17 epochs; the block ends at the cap
-  nCombo_master = 7; // consecutive correct answers that pass a screening block
+  nCombo_master = 10; // consecutive correct answers that pass a screening block
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
   time_precue = 0.5; // empty flag before the first feature
@@ -1985,6 +1988,7 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("nstmrep", nstmrep);
     psychoJS.experiment.addData("test_orders", test_orders);
     psychoJS.experiment.addData("order_from_url", order_from_url);
+    psychoJS.experiment.addData("exp_version", EXP_VERSION);
     psychoJS.experiment.addData("time_dim", time_dim);
     psychoJS.experiment.addData("time_gap", time_gap);
     psychoJS.experiment.addData("time_resp", time_resp);
@@ -2684,15 +2688,10 @@ function init_blockRoutineBegin(snapshot) {
                 }
             } else {
                 if ((iblock === 2)) {
-                    idx_type = 0;
-                    ians_block = type4;
-                } else {
-                    if ((iblock === 3)) {
-                        // type V: one slot (idx_type, random) is 75% on its own and the
-                        // other two 50%; the 75% slot is shown first (top, stays on)
-                        idx_type = util.randint(0, 3);
-                        ians_block = [type5_A, type5_B, type5_C][idx_type];
-                    }
+                    // type V: one slot (idx_type, random) is 75% on its own and the
+                    // other two 50%; the 75% slot is shown first (top, stays on)
+                    idx_type = util.randint(0, 3);
+                    ians_block = [type5_A, type5_B, type5_C][idx_type];
                 }
             }
         }
@@ -2713,7 +2712,7 @@ function init_blockRoutineBegin(snapshot) {
         seq_slots = ROLE_SLOTS[seq_order].slice();
     } else {
         seq_slots = _perm3();
-        if (((iblock === 1) || (iblock === 3))) {
+        if (((iblock === 1) || (iblock === 2))) {
             // the informative slot (type I) / the 75% slot (type V) is shown first, the
             // other two in random order
             seq_slots = [idx_type].concat(seq_slots.filter(function (j) { return (j !== idx_type); }));
@@ -2724,7 +2723,7 @@ function init_blockRoutineBegin(snapshot) {
     slot_pos[seq_slots[0]] = pos_top;
     slot_pos[seq_slots[1]] = pos_left;
     slot_pos[seq_slots[2]] = pos_right;
-    // screening blocks 2-3: exception-spaced trial order (see _screenOrder); block 1
+    // screening block 2 (type V): exception-spaced trial order (see _screenOrder); block 1
     // and the testing blocks use the usual random order
     screen_seq = null;
     screen_exc = null;
@@ -3743,7 +3742,7 @@ function summary_trialRoutineEnd(snapshot) {
       psychoJS.experiment.addData("isTest", isTest);
       psychoJS.experiment.addData("idx_stm", istm);
       // stimulus actually shown: the trial loop's own idx_stm (from repstm_loop.xlsx)
-      // overwrites the column above, and differs from it in screening blocks 2-3
+      // overwrites the column above, and differs from it in screening block 2
       psychoJS.experiment.addData("istm", istm);
       psychoJS.experiment.addData("idx_A", idx_A);
       psychoJS.experiment.addData("idx_B", idx_B);

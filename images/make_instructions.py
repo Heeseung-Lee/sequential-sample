@@ -26,11 +26,11 @@ FONT = '/System/Library/Fonts/Helvetica.ttc'
 # study numbers shown on the slides (keep in step with main.js)
 N_TEST_BLOCKS = 2
 N_TEST_TRIALS = 144
-N_SCREEN_BLOCKS = 3
-N_COMBO = 7
+N_SCREEN_BLOCKS = 2
+N_COMBO = 10
 N_SCREEN_MAX = 130
 TIME_RESP = 3
-DURATION_MIN = '40'
+DURATION_MIN = '40\u201345'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
 FAIL_PAY = 0.5
@@ -221,7 +221,8 @@ def slide7():
     title_footer(d, 'Procedure')
     bullets(d, 74, 150, [
         (0, [('%d screening blocks.' % N_SCREEN_BLOCKS, True)]),
-        (1, [('You must pass all three screening blocks to continue to the testing phase.', False)]),
+        (1, [('You must pass %s screening blocks to continue to the testing phase.'
+              % ('both' if N_SCREEN_BLOCKS == 2 else 'all %d' % N_SCREEN_BLOCKS), False)]),
         (1, [('To pass each block, make %d correct choices in a row within %d trials. '
               'As soon as you do, the block ends immediately.' % (N_COMBO, N_SCREEN_MAX), False)]),
         (1, [('If you do not make %d correct choices in a row within %d trials, your participation '

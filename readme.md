@@ -30,22 +30,22 @@ outcome and the shape checks were removed.
 - **Places**: they follow the presentation order: 1st top, 2nd bottom-left, 3rd
   bottom-right. So in `abc` b is bottom-left and c bottom-right, and in `acb` the reverse.
   Each block uses a new set of fractals.
-- **Screening**: 3 blocks with the same timing and places, each with new fractals:
+- **Screening** (v2, `EXP_VERSION = 'v2-2screen-10row'`): 2 blocks with the same timing and
+  places, each with new fractals:
   1. type I: one feature (random slot) decides; it is shown first (top, stays on);
-  2. type IV: each feature 75% on its own; random feature order;
-  3. type V: one feature (random slot) 75% on its own, the other two 50%; the 75% feature
-     is shown first (top).
+  2. type V: one feature (random slot) 75% on its own, the other two 50%; the 75% feature
+     is shown first (top). Exception-spaced trial order (`_screenOrder`), so the
+     one-feature rule never gets more than 3 right in a row.
 
-  The order of the other features is random per block. Blocks 2 and 3 use an
-  exception-spaced trial order (`_screenOrder`), so a one-feature rule never gets more than
-  3 right in a row. To pass a block, a participant needs 7 correct in a row within 130 trials
-  (as in attention_cues).
-- **Duration** (estimated from attention_feedback_interaction_type1, n = 100 completers:
-  instructions 104 s, mean RT 0.93 s in testing and 1.2 s in screening): a testing trial
-  takes about 5.0 s and a screening trial about 5.3 s, so testing (288 trials) takes about
-  24 min. Screening there took a median of 125 trials (type I 18.5, type IV 45, type III 49).
-  With 90 / 125 / 160 screening trials the session takes about 36 / 39 / 42 min. Each extra
-  epoch adds about 1.3 min.
+  The order of the other two features is random per block. To pass a block, a participant
+  needs **10 correct in a row** within 130 trials. With independent trials, someone at 50%
+  passes both blocks with p ≈ 0.003 and someone at 65% with p ≈ 0.21 (v1, 3 blocks × 7 in
+  a row: 0.06 and 0.77).
+  v1 (first Prolific run, 2026-12-07) had 3 blocks (type I, IV, V) and 7 in a row; most
+  failures were in the type IV block.
+- **Duration**: in v1, completers took 45–51 min (testing ≈ 12.7 min per block, RT median
+  ≈ 1.0–1.4 s; screening 150–195 trials). v2 removes the type IV block, so about 40–45 min is
+  expected.
 
 ### Data columns (per trial)
 
@@ -84,7 +84,7 @@ They can be combined with `first=`, e.g. `index.html?skipscreen=1&ntest=10&first
    - Create a new experiment with Google Drive storage.
    - Turn **validation off**.
    - Keep **Accept new data** on.
-   - A full session sends 6 files (5 partial + 1 complete).
+   - A full session sends 5 files (4 partial + 1 complete).
 2. Put the experiment ID into `DATAPIPE_EXPERIMENT_ID`. Put the two Google Form URLs (with
    the Prolific completion codes) into `FORM_URL_COMPLETED` and `FORM_URL_SCREENED_OUT`.
    Do both in **both** `main.js` and `main-legacy-browsers.js`. Until all three are set,
@@ -93,11 +93,12 @@ They can be combined with `first=`, e.g. `index.html?skipscreen=1&ntest=10&first
    branch, root.
 4. **Pilot**: open `…/index.html?PROLIFIC_PID=TEST1`. Use a new ID for every run, because
    one attempt per ID is allowed per browser.
-5. **Prolific** study URL:
-   `https://<site>/index.html?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}`.
-   - Without `first`, the block order is random per participant.
-   - For exact balance, run separate studies with `&first=abc` and `&first=acb`.
-   - If you run several studies, exclude participants of the other studies on Prolific.
+5. **Prolific**: two studies, one per first testing block (exact counterbalancing):
+   - `https://heeseung-lee.github.io/sequential-sample/index.html?PROLIFIC_PID={{%PROLIFIC_PID%}}&STUDY_ID={{%STUDY_ID%}}&SESSION_ID={{%SESSION_ID%}}&first=abc`
+   - the same URL ending in `&first=acb`.
+   Both use the same Google Forms, so give both studies the same completion codes. Exclude
+   participants of the other study (and of earlier versions) on Prolific. Without `first`
+   the order is random per participant.
 6. `index.html` loads the Prolific integrity script with the token copied from
    attention_cues. Replace it if Prolific gives a different token for this study.
 
@@ -105,7 +106,7 @@ They can be combined with `first=`, e.g. `index.html?skipscreen=1&ntest=10&first
 
 - `main.js`: the experiment. `main-legacy-browsers.js` is the same file without the
   `import` lines. Regenerate it after editing `main.js` with
-  `sed '15,21d' main.js > main-legacy-browsers.js` (check that the line numbers still
+  `sed '16,22d' main.js > main-legacy-browsers.js` (check that the line numbers still
   match the `import … const { round } = util;` block).
 - `images/make_instructions.py` makes the 8 instruction slides: 1–3 and 8 are copied from
   attention_cues, 4 (task), 5 (F/K finger placement), 6 (procedure) and 7 (payment) are
