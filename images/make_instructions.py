@@ -128,6 +128,27 @@ def arrow(d, x0, x1, y):
     d.polygon([(x1, y), (x1 - 14, y - 9), (x1 - 14, y + 9)], fill=BLACK)
 
 
+def two_hands():
+    """Left hand pressing F and right hand pressing K (index fingers), made from the
+    hand-on-F drawing of the original task slide: the key letter is erased, the unit is
+    mirrored for the right hand, and the letters are drawn again."""
+    src = Image.open(os.path.join(SRC, 'instruction.004.jpeg')).convert('RGB')
+    unit = src.crop((425, 566, 509, 690))       # F key with the hand pressing it
+    ImageDraw.Draw(unit).rectangle([41, 11, 67, 32], fill=GRAY)   # erase the letter
+    right = unit.transpose(Image.FLIP_LEFT_RIGHT)
+    gap = 34
+    out = Image.new('RGB', (2 * unit.width + gap, unit.height), GRAY)
+    out.paste(unit, (0, 0))
+    out.paste(right, (unit.width + gap, 0))
+    d = ImageDraw.Draw(out)
+    f = font(17)
+    key_cx = 53.5                                 # key centre within the unit
+    for letter, cx in (('F', key_cx), ('K', unit.width + gap + (unit.width - key_cx))):
+        w = d.textlength(letter, font=f)
+        d.text((cx - w / 2, 13), letter, font=f, fill=BLACK)
+    return out
+
+
 def slide4():
     im = blank()
     d = ImageDraw.Draw(im)
@@ -157,10 +178,10 @@ def slide4():
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < 2:
             arrow(d, x + fw + 18, x + fw + gapx - 14, y0 + hgt // 2)
-    # hand on the F/K keys (from the original task slide) under the third flag
-    hand = Image.open(os.path.join(SRC, 'instruction.004.jpeg')).convert('RGB').crop((415, 565, 585, 695))
-    hx = x0 + 2 * (fw + gapx) + (fw - hand.width) // 2
-    im.paste(hand, (hx, 572))
+    # both hands: left index finger on F, right index finger on K, under the third flag
+    hands = two_hands()
+    hx = x0 + 2 * (fw + gapx) + (fw - hands.width) // 2
+    im.paste(hands, (hx, 566))
     d.text((x0 - 10, 580), 'The top image stays on until you respond.', font=F_SMALL, fill=BLACK)
     d.text((x0 - 10, 606), 'Respond after the third image.', font=F_SMALL, fill=BLACK)
     d.text((x0 - 10, 632), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
