@@ -4206,7 +4206,7 @@ function final_infoRoutineBegin(snapshot) {
       } else {
           itxt_final_info = "You have completed the study!\nYour total payment will be $" + total_payment.toFixed(2) + " ($" + base_payment.toFixed(2) + " base + $" + (total_payment - base_payment).toFixed(2) + " testing bonus).";
       }
-      itxt_final_info = (itxt_final_info + "\n\nPress the space bar, then click OK to be redirected to a Google Form.\nPlease do NOT press Esc, or you will not be redirected.\nIn the form, please click the completion URL to finish your participation.\n\nThank you for your participation!");
+      itxt_final_info = (itxt_final_info + "\n\nPress the space bar, then click OK to be redirected to a Google Form.\nPlease do NOT press Esc, or you will not be redirected.\nIn the form, use the completion URL or code to finish on Prolific.\nWithout the completion code, you will receive NO payment at all.\n\nThank you for your participation!");
       redirect_url = (failed_practice ? FORM_URL_SCREENED_OUT : FORM_URL_COMPLETED);
       if (!LOCAL_TEST) {
           psychoJS.setRedirectUrls(redirect_url, undefined);

@@ -6,7 +6,7 @@ No shape checks in this variant, so there are 8 slides:
   5    finger placement (F and K only)         attention_cues 006 with E/O removed
   6    procedure                               drawn here
   7    payment                                 drawn here
-  8    end                                     attention_cues 009
+  8    end                                     attention_cues 009 + completion-code warning
 (1024 x 768, gray background, Helvetica, in the style of the originals)
 
 Run from this folder:  python3 make_instructions.py
@@ -250,6 +250,8 @@ def slide8():
         (0, [('%d screening blocks' % N_SCREEN_BLOCKS, True)]),
         (1, [('You will earn an additional $%.2f bonus for each screening block you pass.' % SCREEN_BONUS, False)]),
         (1, [('If you do not pass the screening phase, you will receive $%.2f plus any bonus you have earned.' % FAIL_PAY, False)]),
+        (1, [('This screening payment is set so that, for the average time spent by participants who '
+              'do not pass the screening phase, it meets Prolific\u2019s minimum hourly rate.', False)]),
         (-1, []),
         (0, [('1 testing block' if N_TEST_BLOCKS == 1 else '%d testing blocks' % N_TEST_BLOCKS, True)]),
         (1, [('Your bonus for %s will depend on the percentage of correct choices (P). '
@@ -273,15 +275,30 @@ def slide8():
     return im
 
 
+def slide_end():
+    # attention_cues 009 (end of instructions) with the completion-code warning below
+    im = Image.open(os.path.join(SRC, 'instruction.009.jpeg')).convert('RGB')
+    d = ImageDraw.Draw(im)
+    y = 500
+    center_text(d, y, 'IMPORTANT', F_BODY_B)
+    center_lines(d, y + 36, [
+        'At the end of the study, you will be redirected to a Google Form',
+        'with the Prolific completion code. If you do not submit this',
+        'completion code on Prolific, you will receive NO payment at all.',
+        'Please do NOT press Esc and wait until the very end.',
+    ], F_BODY)
+    return im
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         if f.startswith('instruction.'):
             os.remove(os.path.join(OUT, f))
-    for src_n, n in ((1, 1), (2, 2), (3, 3), (9, 8)):
+    for src_n, n in ((1, 1), (2, 2), (3, 3)):
         shutil.copyfile(os.path.join(SRC, 'instruction.%03d.jpeg' % src_n), os.path.join(OUT, 'instruction.%03d.jpeg' % n))
     # slide7 = procedure, slide8 = payment (function names kept from the 9-slide version)
-    for n, fn in ((4, slide4), (5, slide_fingers), (6, slide7), (7, slide8)):
+    for n, fn in ((4, slide4), (5, slide_fingers), (6, slide7), (7, slide8), (8, slide_end)):
         fn().save(os.path.join(OUT, 'instruction.%03d.jpeg' % n), quality=95)
     print('wrote', sorted(os.listdir(OUT)))
 
