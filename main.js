@@ -3,7 +3,7 @@
  *************/
 // variant: sequential_sample
 // The three features (fractals) of a flag sit on the corners of an equilateral triangle
-// centred on the fixation cross. On the stimulus clock, the first feature (top corner)
+// centred on the flag centre (no fixation cross since v6-nofix). On the stimulus clock, the first feature (top corner)
 // appears at 0 s, the second at 0.5 s and the third at 2 s (each at its own bottom corner),
 // and all three stay on until the response; F/K is accepted for 2 s from the third
 // onset. Testing (v6, between participants): one type III block of 320 trials, order
@@ -75,13 +75,14 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v6: as v5, but the 2nd and 3rd features
+// version of this experiment, saved with the data (v6-stay-2s-nofix: as v6, without the
+// fixation cross on any screen; v6: as v5, but the 2nd and 3rd features
 // stay on until the response and the response window is 2 s (v5: 2nd and 3rd shown for 0.5 s
 // each, 3 s window); v5: one testing block of 40 epochs,
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v6-stay-2s';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v6-stay-2s-nofix';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
@@ -1472,7 +1473,7 @@ async function experimentInit() {
   size_Flag_h = 1;
   size_fix = 0.03;
   width_fix = 0.01;
-  show_fix = true; // fixation cross at the flag centre (precue and stimulus)
+  show_fix = false; // fixation cross at the flag centre (precue and stimulus); off since v6-nofix
   size_probe_tri = 0.08; // shape check: side of the triangle
   size_probe_sq = 0.064; // shape check: side of the square (about the same extent)
   // 6 fractals per block

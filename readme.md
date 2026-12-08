@@ -10,9 +10,9 @@ outcome and the shape checks were removed.
 
 - Category structure in testing: type III over features A, B, C (`type3_AB`).
   A and B are each 75% predictive on their own, and C is 50%.
-- Places: the corners of an equilateral triangle whose centroid is the fixation cross at
-  the centre of the flag.
-- Trial: an empty flag with the fixation cross appears for 0.25 s (precue; 0.5 s before v4). Then, on the
+- Places: the corners of an equilateral triangle whose centroid is
+  the centre of the flag (marked by a fixation cross before `v6-stay-2s-nofix`; `show_fix`).
+- Trial: an empty flag (with a fixation cross before `v6-stay-2s-nofix`) appears for 0.25 s (precue; 0.5 s before v4). Then, on the
   stimulus clock:
 
   | feature shown | place | testing `abc` | testing `acb` | on screen |
