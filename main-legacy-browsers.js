@@ -3,15 +3,16 @@
  *************/
 // variant: sequential_sample
 // The three features (fractals) of a flag sit on the corners of an equilateral triangle
-// centred on the flag centre (no fixation cross since v6-nofix). On the stimulus clock, the first feature (top corner)
-// appears at 0 s, the second at 0.5 s and the third at 2 s (each at its own bottom corner),
-// and all three stay on until the response; F/K is accepted for 2 s from the third
-// onset. Testing (v6, between participants): one type III block of 320 trials, order
+// centred on the flag centre (no fixation cross since v6-nofix). On the stimulus clock, the first
+// feature (top corner) and the second (bottom-left) appear together at 0 s and the third
+// (bottom-right) at 2 s in testing and at 1 s in screening (v7); all three stay on until the
+// response; F/K is accepted for 2 s from the third onset. Testing (v7, between participants): one type III block of 320 trials, order
 // a-b-c or a-c-b (a, b: the two features each 75% predictive on their own; c: 50% on its
 // own), alternating across participants. The feature shown 1st is on top, the 2nd bottom-left and
 // the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening: 2 blocks
-// (type I, then type V, each with its informative feature on top) with the same timing,
-// passed by 9 correct in a row within 70 (block 1) or 80 (block 2) trials. No shape checks.
+// (type I, then type V, each with its informative feature on top) with the same layout (third onset 1 s),
+// passed by 9 correct in a row within 60 (block 1; 70 before v6-cap60) or 80 (block 2) trials.
+// No shape checks.
 
 
 
@@ -68,7 +69,10 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v6-stay-2s-nofix-fb075: as v6-nofix,
+// version of this experiment, saved with the data (v7-pair-third: as v6-cap60, but the 1st and
+// 2nd features appear together at 0 s and the 3rd at 2 s (testing) or 1 s (screening);
+// v6-stay-2s-nofix-fb075-cap60: as fb075, with
+// the block-1 screening cap lowered from 70 to 60 trials; v6-stay-2s-nofix-fb075: as v6-nofix,
 // with feedback shortened from 1.25 to 0.75 s and the screen-out payment raised from
 // $0.50 to $1.00 (+ $0.50 per screening block passed); v6-stay-2s-nofix: as v6, without the
 // fixation cross on any screen; v6: as v5, but the 2nd and 3rd features
@@ -77,7 +81,7 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v6-stay-2s-nofix-fb075';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v7-pair-third';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
@@ -437,8 +441,9 @@ var time_precue;
 var itime_precue;
 var time_resp;
 var time_feed;
-var time_dim;
-var time_gap;
+var time_second;
+var time_third_test;
+var time_third_screen;
 var test_orders;
 var order_from_url;
 var order_source;
@@ -727,9 +732,10 @@ function _perm3() {
 }
 
 // onset (s, from the start of the stimulus routine) of the k-th feature shown (k = 0..2):
-// 0, time_dim, and 2 * time_dim + time_gap (0, 0.5 and 2 s); each stays on until the response
+// 0, time_second (0: with the 1st), and time_third_test (2 s) or, in screening blocks,
+// time_third_screen (1 s); each stays on until the response
 function _seqOnset(k) {
-  return ((k === 0) ? 0 : ((k === 1) ? time_dim : ((2 * time_dim) + time_gap)));
+  return ((k === 0) ? 0 : ((k === 1) ? time_second : ((itraining === 1) ? time_third_screen : time_third_test)));
 }
 
 // equilateral triangle (pointing up) of the given side, centred on its centroid
@@ -1098,7 +1104,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image of each flag appears first.\nThe two other images then appear below it, one after the other,\nand all three images stay on until you respond.\nRespond within 2 seconds after the third image appears.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image and the lower-left image of each flag appear together first.\nThe third image then appears at the lower right,\nand all three images stay on until you respond.\nRespond within 2 seconds after the third image appears.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1400,8 +1406,8 @@ async function experimentInit() {
   // nCombo_master correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
-  nscreen_train = [70, 80]; // trial cap per screening block (passers in v2: block 1 median 24,
-  // all but 3 of 24 by 50 trials; block 2: 56-80)
+  nscreen_train = [60, 80]; // trial cap per screening block (block 1 was 70 before v6-cap60:
+  // in v5, 121 of 125 block-1 passers passed by 60 trials; block 2 passers: median 49)
   nscreen_test = 0;
   nscreen_test_pass = 13;
   ntrials_practice = (Math.max(...nscreen_train) + nscreen_test); // longest screening block
@@ -1410,8 +1416,10 @@ async function experimentInit() {
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
   time_precue = 0.25; // empty flag before the first feature
-  time_dim = 0.5; // onset of the 2nd feature (s); all three stay on until the response
-  time_gap = 1; // the 3rd feature comes time_dim + time_gap after the 2nd (onset at 2 s)
+  time_second = 0; // onset of the 2nd feature (s): together with the 1st (0.5 s before v7)
+  time_third_test = 2; // onset of the 3rd feature in the testing block (s)
+  time_third_screen = 1; // onset of the 3rd feature in the screening blocks (s; 2 s before v7)
+  // all three stay on until the response
   time_resp = 2; // response window, from the onset of the last feature
   time_feed = 0.75; // feedback after each response (1.25 s in v4-v6-nofix)
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
@@ -2043,8 +2051,9 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("order_source", order_source);
     psychoJS.experiment.addData("pipe_condition", ((pipe_condition === null) ? "" : pipe_condition));
     psychoJS.experiment.addData("exp_version", EXP_VERSION);
-    psychoJS.experiment.addData("time_dim", time_dim);
-    psychoJS.experiment.addData("time_gap", time_gap);
+    psychoJS.experiment.addData("time_second", time_second);
+    psychoJS.experiment.addData("time_third_test", time_third_test);
+    psychoJS.experiment.addData("time_third_screen", time_third_screen);
     psychoJS.experiment.addData("time_resp", time_resp);
     psychoJS.experiment.addData("local_test", (LOCAL_TEST ? 1 : 0));
     psychoJS.experiment.addData("bot_webdriver_start", ((navigator.webdriver === true) ? 1 : 0));
@@ -2801,9 +2810,9 @@ function init_blockRoutineBegin(snapshot) {
         instruct_block = "";
     }
     if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first; the two other images then appear below it, one after the other, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image and the lower-left image of an emblem appear together first; the third image then appears at the lower right, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first; the two other images then appear below it, one after the other, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image and the lower-left image of an emblem appear together first; the third image then appears at the lower right, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     }
     if ((itraining === 0)) {
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");

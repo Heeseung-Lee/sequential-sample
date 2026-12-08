@@ -18,14 +18,15 @@ outcome and the shape checks were removed.
   | feature shown | place | testing `abc` | testing `acb` | on screen |
   |---|---|---|---|---|
   | 1st | top | a | a | from 0 s until the response |
-  | 2nd | bottom-left | b | c | from 0.5 s (`time_dim`) until the response |
-  | 3rd | bottom-right | c | b | from 2 s (`time_dim` + `time_gap` after the 2nd) until the response |
+  | 2nd | bottom-left | b | c | from 0 s (`time_second`, with the 1st) until the response |
+  | 3rd | bottom-right | c | b | from 2 s (`time_third_test`; 1 s in screening, `time_third_screen`) until the response |
 
-  (v5 and before: the 2nd and 3rd features were shown for 0.5 s each, 0.5–1 s and 2–2.5 s.)
-  F/K is accepted from the onset of the third feature (2 s) for 2 s (`time_resp`; 3 s in v5), and a
+  (v7 `v7-pair-third`. v6: 2nd from 0.5 s, 3rd from 2 s in all blocks. v5 and before: the 2nd
+  and 3rd features were shown for 0.5 s each, 0.5–1 s and 2–2.5 s.)
+  F/K is accepted from the onset of the third feature for 2 s (`time_resp`; 3 s in v5), and a
   response ends the trial. Feedback (0.75 s since `v6-stay-2s-nofix-fb075`; 1.25 s in v4–v6; 1.5 s before v4) shows the three features together at their
   places with Correct!/Incorrect!. A response with RT ≤ 0.1 s adds a 2 s warning ("Too fast!"). The summary screen after every block shows the block accuracy (% correct, n/N trials).
-- **Testing** (v6, `EXP_VERSION = 'v6-stay-2s'`; v5 `'v5-1block-40ep'` had the same design with brief 2nd/3rd features and a 3 s window): **one block of 320 trials** (40 epochs of
+- **Testing** (v7, `EXP_VERSION = 'v7-pair-third'`; v6 `'v6-stay-2s…'`; v5 `'v5-1block-40ep'` had the same design with brief 2nd/3rd features and a 3 s window): **one block of 320 trials** (40 epochs of
   the 8 stimuli, `NSTMREP_TEST`), order `abc` or `acb` **between participants**
   (`nblocks = 1`; DataPipe condition 0 = abc, 1 = acb, alternating; `?first=` overrides).
   Up to v3 it was 2 blocks × 144 trials (18 epochs), one abc and one acb within participants:
@@ -51,7 +52,7 @@ outcome and the shape checks were removed.
      one-feature rule never gets more than 3 right in a row.
 
   The order of the other two features is random per block. To pass a block, a participant
-  needs **9 correct in a row** within **70 trials (block 1)** or **80 trials (block 2)**.
+  needs **9 correct in a row** within **60 trials (block 1; 70 before `v6-…-cap60`)** or **80 trials (block 2)**.
   With independent trials, someone at 50% passes a block with p ≈ 0.06 (block 1) or 0.07
   (block 2).
   v2 (2026-12-07, 10 in a row within 130 trials) passed only 4 of 26 participants: block 1

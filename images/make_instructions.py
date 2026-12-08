@@ -2,7 +2,7 @@
 
 No shape checks in this variant, so there are 8 slides:
   1-3  copied unchanged from ../attention_cues/images/instruction (001-003)
-  4    task (top image first, 2nd and 3rd below; all stay on) drawn here
+  4    task (top and lower-left images together, then the lower-right one; all stay on) drawn here
   5    finger placement (F and K only)         attention_cues 006 with E/O removed
   6    procedure                               drawn here
   7    payment                                 drawn here
@@ -28,7 +28,7 @@ N_TEST_BLOCKS = 1
 N_TEST_TRIALS = 320
 N_SCREEN_BLOCKS = 2
 N_COMBO = 9
-N_SCREEN_MAX = (70, 80)  # trial cap of screening block 1 and 2
+N_SCREEN_MAX = (60, 80)  # trial cap of screening block 1 and 2
 TIME_RESP = 2
 DURATION_MIN = '30\u201340'
 BASE_PAY = 10
@@ -155,37 +155,37 @@ def slide4():
     title_footer(d, 'Task')
     center_lines(d, 72, [
         'On each trial, you will see a flag with three images.',
-        'The top image appears first, then the two other images appear below it,',
-        'one after the other. All three images stay on until you respond.',
+        'The top image and the lower-left image appear together first, and the',
+        'third image then appears at the lower right. All three stay on until you respond.',
         'After the third image appears, decide whether the flag belongs to',
         'Unit F or Unit K: press \u2018F\u2019 for Unit F and \u2018K\u2019 for Unit K',
         'within %d seconds. Feedback will tell you whether you were correct.' % TIME_RESP,
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
     hgt = 240
-    flags = [mini_flag([fr[0]], [PLACES[0]], hgt),
-             mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
+    flags = [mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
              mini_flag(fr, PLACES[:3], hgt)]
     fw = flags[0].width
     gapx = 90
-    x0 = (W - (3 * fw + 2 * gapx)) // 2
+    nf = len(flags)
+    x0 = (W - (nf * fw + (nf - 1) * gapx)) // 2
     y0 = 262
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        label = ['1st: top image', '2nd image', '3rd image'][k]
+        label = ['1st: two images together', '2nd: third image'][k]
         lw = d.textlength(label, font=F_BODY_B)
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
-        if k < 2:
+        if k < nf - 1:
             arrow(d, x + fw + 18, x + fw + gapx - 14, y0 + hgt // 2)
     # both hands: left index finger on F, right index finger on K, under the third flag
     hands = two_hands()
-    hx = x0 + 2 * (fw + gapx) + (fw - hands.width) // 2
+    hx = W - 150 - hands.width
     im.paste(hands, (hx, 566))
-    d.text((x0 - 10, 580), 'All images stay on until you respond.', font=F_SMALL, fill=BLACK)
-    d.text((x0 - 10, 606), 'Respond within %d s after the third image.' % TIME_RESP, font=F_SMALL, fill=BLACK)
-    d.text((x0 - 10, 632), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
-    d.text((x0 - 10, 656), 'at the same place within a block.', font=F_SMALL, fill=BLACK)
+    d.text((150, 580), 'All images stay on until you respond.', font=F_SMALL, fill=BLACK)
+    d.text((150, 606), 'Respond within %d s after the third image.' % TIME_RESP, font=F_SMALL, fill=BLACK)
+    d.text((150, 632), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
+    d.text((150, 656), 'at the same place within a block.', font=F_SMALL, fill=BLACK)
     return im
 
 
@@ -231,9 +231,9 @@ def slide7():
         (-1, []),
         (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
-        (1, [('In all blocks, the top image appears first, and the other two images then appear '
-              'below it, one after the other; all three stay on until you respond. Keep your '
-              'attention on the flag until the third image appears.', False)]),
+        (1, [('In all blocks, the top image and the lower-left image appear together first, and the '
+              'third image then appears at the lower right; all three stay on until you respond. Keep '
+              'your attention on the flag until the third image appears.', False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
