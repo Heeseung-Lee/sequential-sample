@@ -33,7 +33,7 @@ TIME_RESP = 2
 DURATION_MIN = '30\u201340'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
-FAIL_PAY = 1.0
+FAIL_PAY = (1.0, 1.3)  # total paid when stopped in screening block 1 / 2
 
 
 def font(size, bold=False):
@@ -249,9 +249,10 @@ def slide8():
     y = bullets(d, 74, 108, [
         (0, [('%d screening blocks' % N_SCREEN_BLOCKS, True)]),
         (1, [('You will earn an additional $%.2f bonus for each screening block you pass.' % SCREEN_BONUS, False)]),
-        (1, [('If you do not pass the screening phase, you will receive $%.2f plus any bonus you have earned.' % FAIL_PAY, False)]),
-        (1, [('This screening payment is set so that, for the average time spent by participants who '
-              'do not pass the screening phase, it meets Prolific\u2019s minimum hourly rate.', False)]),
+        (1, [('If you do not pass the screening phase, you will receive $%.2f in total if the study ends in '
+              'the first block, or $%.2f if it ends in the second block.' % FAIL_PAY, False)]),
+        (1, [('These amounts meet Prolific\u2019s minimum hourly rate for the median time spent by '
+              'participants who do not pass the screening phase.', False)]),
         (-1, []),
         (0, [('1 testing block' if N_TEST_BLOCKS == 1 else '%d testing blocks' % N_TEST_BLOCKS, True)]),
         (1, [('Your bonus for %s will depend on the percentage of correct choices (P). '

@@ -35,8 +35,8 @@ outcome and the shape checks were removed.
   `nblocks = 2` restores the within design (the rest of this item describes it).
 - **Testing bonus** (v5, by block accuracy P; no penalty): P ≤ 60%: $0; 60% < P ≤ 70%: +$0.50;
   70% < P ≤ 80%: +$1; 80% < P ≤ 90%: +$1.50; 90% < P: +$2. Completers get $10 + bonus
-  ($10–12). Screened-out participants get $1.00 plus $0.50 per screening block passed
-  (block 1 failure $1.00, block 2 failure $1.50; $0.50 / $1.00 before `v6-stay-2s-nofix-fb075`).
+  ($10–12). Screened-out participants get a flat $1.00 (stopped in block 1) or $1.30 (block 2) since
+  `v7-pair-third-pay` (`fail_payment_by_block`; $1.00 / $1.50 in v6-fb075 to v7, $0.50 / $1.00 before).
   Before v5:
   −$0.50 / $0 / +$0.50 / +$1 at 55 / 60 / 75% per block. One block
   uses order a-b-c and the other a-c-b. The block order alternates across participants

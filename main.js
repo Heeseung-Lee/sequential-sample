@@ -76,7 +76,8 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v7-pair-third: as v6-cap60, but the 1st and
+// version of this experiment, saved with the data (v7-pair-third-pay: as v7, screen-outs paid a
+// flat $1.00 (block 1) or $1.30 (block 2); v7-pair-third: as v6-cap60, but the 1st and
 // 2nd features appear together at 0 s and the 3rd at 2 s (testing) or 1 s (screening);
 // v6-stay-2s-nofix-fb075-cap60: as fb075, with
 // the block-1 screening cap lowered from 70 to 60 trials; v6-stay-2s-nofix-fb075: as v6-nofix,
@@ -88,7 +89,7 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v7-pair-third';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v7-pair-third-pay';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
@@ -508,6 +509,11 @@ var pos_trialinfo_y;
 var base_payment;
 var total_payment;
 var fail_payment;
+var fail_payment_by_block;
+// total paid when stopped in the current screening block (iblock)
+function _failPay() {
+  return fail_payment_by_block[Math.min(iblock, fail_payment_by_block.length) - 1];
+}
 var screening_bonus_block;
 var screening_bonus;
 var testing_bonus;
@@ -1520,9 +1526,12 @@ async function experimentInit() {
   pos_trialinfo_x = (- 0.6);
   pos_trialinfo_y = 0.35;
   base_payment = 10; // paid on completing all testing blocks, plus the testing bonus only
-  fail_payment = 1.0; // paid when stopped at screening (plus screening bonus earned);
-  // $0.50 before v6-fb075, raised to about the Prolific minimum rate for ~9-12 min
-  screening_bonus_block = 0.5; // per completed screening block (counts only if stopped at screening)
+  // total paid when stopped in screening block 1 / 2 (flat, screening bonus not added): set to
+  // Prolific's $8/h minimum for the median projected screen-out time (block 1 ~7.2 min, block 2
+  // ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
+  fail_payment_by_block = [1.0, 1.3];
+  fail_payment = fail_payment_by_block[0];
+  screening_bonus_block = 0.5; // per completed screening block (shown to passers; included in the base payment)
   screening_bonus = 0;
   testing_bonus = 0;
   testing_bonus_list = []; // per-block testing bonuses, shown on each block summary
@@ -2829,7 +2838,7 @@ function init_blockRoutineBegin(snapshot) {
         }
     } else {
         if ((itraining === 1)) {
-            txt_block = (((((((instruct_begin + "Screening block = ") + iblock.toString()) + "/") + npractice_blocks.toString()) + "\n\n") + instruct_block) + "\n\nAnswer " + nCombo_master.toString() + " trials correctly in a row to complete this block and earn a $" + screening_bonus_block.toFixed(2) + " bonus. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + fail_payment.toFixed(2) + " plus any screening bonus you have earned.\n\nPress the space bar to start!");
+            txt_block = (((((((instruct_begin + "Screening block = ") + iblock.toString()) + "/") + npractice_blocks.toString()) + "\n\n") + instruct_block) + "\n\nAnswer " + nCombo_master.toString() + " trials correctly in a row to complete this block and earn a $" + screening_bonus_block.toFixed(2) + " bonus. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!");
         }
     }
     color_A = precue_color[0];
@@ -4014,9 +4023,10 @@ function feedback_blockRoutineBegin(snapshot) {
           } else {
               // hit the screening cap: skip every remaining block
               failed_practice = true;
-              total_payment = (fail_payment + screening_bonus);
+              total_payment = _failPay(); // flat amount by the block stopped in (v7-pay: no + bonus)
+              fail_payment = total_payment;
               block_loop.finished = true;
-              itxt_block_feedback = "You did not answer " + nCombo_master.toString() + " trials correctly in a row within " + intrain.toString() + " trials" + ((nscreen_test > 0) ? (", and you answered " + ntest_correct.toString() + "/" + nscreen_test.toString() + " test trials correctly (at least " + nscreen_test_pass.toString() + " needed)") : "") + ".\nThe study ends here. You will receive $" + total_payment.toFixed(2) + " ($" + fail_payment.toFixed(2) + " + $" + screening_bonus.toFixed(2) + " screening bonus).";
+              itxt_block_feedback = "You did not answer " + nCombo_master.toString() + " trials correctly in a row within " + intrain.toString() + " trials" + ((nscreen_test > 0) ? (", and you answered " + ntest_correct.toString() + "/" + nscreen_test.toString() + " test trials correctly (at least " + nscreen_test_pass.toString() + " needed)") : "") + ".\nThe study ends here. You will receive $" + total_payment.toFixed(2) + ".";
           }
       }
       if ((itraining === 1)) {
@@ -4211,7 +4221,7 @@ function final_infoRoutineBegin(snapshot) {
       // update component parameters for each repeat
       // Run 'Begin Routine' code from code_final_feedback
       if (failed_practice) {
-          itxt_final_info = "The study ended after the screening phase.\nYour total payment will be $" + total_payment.toFixed(2) + " ($" + fail_payment.toFixed(2) + " + $" + screening_bonus.toFixed(2) + " screening bonus).";
+          itxt_final_info = "The study ended after the screening phase.\nYour total payment will be $" + total_payment.toFixed(2) + ".";
       } else {
           itxt_final_info = "You have completed the study!\nYour total payment will be $" + total_payment.toFixed(2) + " ($" + base_payment.toFixed(2) + " base + $" + (total_payment - base_payment).toFixed(2) + " testing bonus).";
       }
