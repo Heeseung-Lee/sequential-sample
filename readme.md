@@ -18,13 +18,14 @@ outcome and the shape checks were removed.
   | feature shown | place | testing `abc` | testing `acb` | on screen |
   |---|---|---|---|---|
   | 1st | top | a | a | from 0 s until the response |
-  | 2nd | bottom-left | b | c | 0.5–1 s (`time_dim`) |
-  | 3rd | bottom-right | c | b | 2–2.5 s (1 s gap, `time_gap`) |
+  | 2nd | bottom-left | b | c | from 0.5 s (`time_dim`) until the response |
+  | 3rd | bottom-right | c | b | from 2 s (`time_dim` + `time_gap` after the 2nd) until the response |
 
-  F/K is accepted from the onset of the third feature (2 s) for 3 s (`time_resp`), and a
+  (v5 and before: the 2nd and 3rd features were shown for 0.5 s each, 0.5–1 s and 2–2.5 s.)
+  F/K is accepted from the onset of the third feature (2 s) for 2 s (`time_resp`; 3 s in v5), and a
   response ends the trial. Feedback (1.25 s; 1.5 s before v4) shows the three features together at their
   places with Correct!/Incorrect!. A response with RT ≤ 0.1 s adds a 2 s warning ("Too fast!"). The summary screen after every block shows the block accuracy (% correct, n/N trials).
-- **Testing** (v5, `EXP_VERSION = 'v5-1block-40ep'`): **one block of 320 trials** (40 epochs of
+- **Testing** (v6, `EXP_VERSION = 'v6-stay-2s'`; v5 `'v5-1block-40ep'` had the same design with brief 2nd/3rd features and a 3 s window): **one block of 320 trials** (40 epochs of
   the 8 stimuli, `NSTMREP_TEST`), order `abc` or `acb` **between participants**
   (`nblocks = 1`; DataPipe condition 0 = abc, 1 = acb, alternating; `?first=` overrides).
   Up to v3 it was 2 blocks × 144 trials (18 epochs), one abc and one acb within participants:

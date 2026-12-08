@@ -4,9 +4,9 @@
 // variant: sequential_sample
 // The three features (fractals) of a flag sit on the corners of an equilateral triangle
 // centred on the fixation cross. On the stimulus clock, the first feature (top corner)
-// is shown from 0 s until the response, the second from 0.5 to 1 s and the third from
-// 2 to 2.5 s (each at its own bottom corner); F/K is accepted for 3 s from the third
-// onset. Testing (v5, between participants): one type III block of 320 trials, order
+// appears at 0 s, the second at 0.5 s and the third at 2 s (each at its own bottom corner),
+// and all three stay on until the response; F/K is accepted for 2 s from the third
+// onset. Testing (v6, between participants): one type III block of 320 trials, order
 // a-b-c or a-c-b (a, b: the two features each 75% predictive on their own; c: 50% on its
 // own), alternating across participants. The feature shown 1st is on top, the 2nd bottom-left and
 // the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening: 2 blocks
@@ -68,11 +68,13 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v5: one testing block of 40 epochs,
+// version of this experiment, saved with the data (v6: as v5, but the 2nd and 3rd features
+// stay on until the response and the response window is 2 s (v5: 2nd and 3rd shown for 0.5 s
+// each, 3 s window); v5: one testing block of 40 epochs,
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v5-1block-40ep';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v6-stay-2s';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
@@ -722,7 +724,7 @@ function _perm3() {
 }
 
 // onset (s, from the start of the stimulus routine) of the k-th feature shown (k = 0..2):
-// 0, time_dim, and 2 * time_dim + time_gap (0, 0.5 and 2 s)
+// 0, time_dim, and 2 * time_dim + time_gap (0, 0.5 and 2 s); each stays on until the response
 function _seqOnset(k) {
   return ((k === 0) ? 0 : ((k === 1) ? time_dim : ((2 * time_dim) + time_gap)));
 }
@@ -1093,7 +1095,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image of each flag appears first and stays on.\nThe two other images then appear briefly below it, one after the other.\nRespond after the third image appears.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image of each flag appears first.\nThe two other images then appear below it, one after the other,\nand all three images stay on until you respond.\nRespond within 2 seconds after the third image appears.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1405,9 +1407,9 @@ async function experimentInit() {
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
   time_precue = 0.25; // empty flag before the first feature
-  time_dim = 0.5; // 2nd and 3rd features: shown for this long (the 1st stays until the response)
-  time_gap = 1; // blank between the offset of the 2nd feature and the onset of the 3rd
-  time_resp = 3; // response window, from the onset of the last feature
+  time_dim = 0.5; // onset of the 2nd feature (s); all three stay on until the response
+  time_gap = 1; // the 3rd feature comes time_dim + time_gap after the 2nd (onset at 2 s)
+  time_resp = 2; // response window, from the onset of the last feature
   time_feed = 1.25; // feedback after each response
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
   rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
@@ -2795,9 +2797,9 @@ function init_blockRoutineBegin(snapshot) {
         instruct_block = "";
     }
     if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first and stays on; the two other images then appear briefly below it, one after the other. After the third image appears, report the identity by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first; the two other images then appear below it, one after the other, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first and stays on; the two other images then appear briefly below it, one after the other. After the third image appears, report the identity by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image of an emblem appears first; the two other images then appear below it, one after the other, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     }
     if ((itraining === 0)) {
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
@@ -3230,8 +3232,8 @@ var stimulusMaxDuration;
 var stimulusComponents;
 var seq_images = [];   // ImageStim of the features shown 1st / 2nd / 3rd
 // Stimulus routine: the empty flag stays on; the k-th feature shown (slot seq_slots[k])
-// appears at its place from _seqOnset(k), the first until the routine ends and the
-// second and third for time_dim s each; F/K is accepted from
+// appears at its place from _seqOnset(k) and stays on until the routine ends; F/K is
+// accepted from
 // the onset of the third feature (t_resp_on) for time_resp s, and a response ends the
 // routine. Times are on the routine clock; seq_onsets_drawn holds the flip times.
 function stimulusRoutineBegin(snapshot) {
@@ -3320,12 +3322,11 @@ function stimulusRoutineEachFrame() {
       }
     });
     
-    // the three features: the first stays on until the routine ends; the second and the
-    // third are each shown for time_dim s
+    // the three features: each stays on from its onset until the routine ends
     for (let k = 0; k < 3; k++) {
       const img = seq_images[k];
       const tOn = seq_onsets[k];
-      const tOff = ((k === 0) ? Infinity : (tOn + time_dim));
+      const tOff = Infinity;
       if (img.status === PsychoJS.Status.STARTED && t >= (tOff - frameTol)) {
         img.tStop = t;
         img.frameNStop = frameN;

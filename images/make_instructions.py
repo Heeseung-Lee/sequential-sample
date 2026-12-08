@@ -2,7 +2,7 @@
 
 No shape checks in this variant, so there are 8 slides:
   1-3  copied unchanged from ../attention_cues/images/instruction (001-003)
-  4    task (top image stays, 2nd and 3rd below) drawn here
+  4    task (top image first, 2nd and 3rd below; all stay on) drawn here
   5    finger placement (F and K only)         attention_cues 006 with E/O removed
   6    procedure                               drawn here
   7    payment                                 drawn here
@@ -29,7 +29,7 @@ N_TEST_TRIALS = 320
 N_SCREEN_BLOCKS = 2
 N_COMBO = 9
 N_SCREEN_MAX = (70, 80)  # trial cap of screening block 1 and 2
-TIME_RESP = 3
+TIME_RESP = 2
 DURATION_MIN = '30\u201340'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
@@ -155,8 +155,8 @@ def slide4():
     title_footer(d, 'Task')
     center_lines(d, 72, [
         'On each trial, you will see a flag with three images.',
-        'The top image appears first and stays on until you respond.',
-        'The two other images then appear briefly below it, one after the other.',
+        'The top image appears first, then the two other images appear below it,',
+        'one after the other. All three images stay on until you respond.',
         'After the third image appears, decide whether the flag belongs to',
         'Unit F or Unit K: press \u2018F\u2019 for Unit F and \u2018K\u2019 for Unit K',
         'within %d seconds. Feedback will tell you whether you were correct.' % TIME_RESP,
@@ -165,7 +165,7 @@ def slide4():
     hgt = 240
     flags = [mini_flag([fr[0]], [PLACES[0]], hgt),
              mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
-             mini_flag([fr[0], fr[2]], [PLACES[0], PLACES[2]], hgt)]
+             mini_flag(fr, PLACES[:3], hgt)]
     fw = flags[0].width
     gapx = 90
     x0 = (W - (3 * fw + 2 * gapx)) // 2
@@ -182,8 +182,8 @@ def slide4():
     hands = two_hands()
     hx = x0 + 2 * (fw + gapx) + (fw - hands.width) // 2
     im.paste(hands, (hx, 566))
-    d.text((x0 - 10, 580), 'The top image stays on until you respond.', font=F_SMALL, fill=BLACK)
-    d.text((x0 - 10, 606), 'Respond after the third image.', font=F_SMALL, fill=BLACK)
+    d.text((x0 - 10, 580), 'All images stay on until you respond.', font=F_SMALL, fill=BLACK)
+    d.text((x0 - 10, 606), 'Respond within %d s after the third image.' % TIME_RESP, font=F_SMALL, fill=BLACK)
     d.text((x0 - 10, 632), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
     d.text((x0 - 10, 656), 'at the same place within a block.', font=F_SMALL, fill=BLACK)
     return im
@@ -231,9 +231,9 @@ def slide7():
         (-1, []),
         (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
-        (1, [('In all blocks, the top image appears first and stays on, and the other two images '
-              'appear briefly below it, one after the other. Keep your attention on the flag '
-              'until the third image appears.', False)]),
+        (1, [('In all blocks, the top image appears first, and the other two images then appear '
+              'below it, one after the other; all three stay on until you respond. Keep your '
+              'attention on the flag until the third image appears.', False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
