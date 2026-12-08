@@ -12,7 +12,7 @@ outcome and the shape checks were removed.
   A and B are each 75% predictive on their own, and C is 50%.
 - Places: the corners of an equilateral triangle whose centroid is the fixation cross at
   the centre of the flag.
-- Trial: an empty flag with the fixation cross appears for 0.5 s (precue). Then, on the
+- Trial: an empty flag with the fixation cross appears for 0.25 s (precue; 0.5 s before v4). Then, on the
   stimulus clock:
 
   | feature shown | place | testing `abc` | testing `acb` | on screen |
@@ -22,15 +22,25 @@ outcome and the shape checks were removed.
   | 3rd | bottom-right | c | b | 2–2.5 s (1 s gap, `time_gap`) |
 
   F/K is accepted from the onset of the third feature (2 s) for 3 s (`time_resp`), and a
-  response ends the trial. Feedback (1.5 s) shows the three features together at their
+  response ends the trial. Feedback (1.25 s; 1.5 s before v4) shows the three features together at their
   places with Correct!/Incorrect!. A response with RT ≤ 0.1 s adds a 2 s warning ("Too fast!"). The summary screen after every block shows the block accuracy (% correct, n/N trials).
-- **Testing**: 2 blocks × 144 trials (18 epochs of the 8 stimuli, `NSTMREP_TEST`). One block
+- **Testing** (v5, `EXP_VERSION = 'v5-1block-40ep'`): **one block of 320 trials** (40 epochs of
+  the 8 stimuli, `NSTMREP_TEST`), order `abc` or `acb` **between participants**
+  (`nblocks = 1`; DataPipe condition 0 = abc, 1 = acb, alternating; `?first=` overrides).
+  Up to v3 it was 2 blocks × 144 trials (18 epochs), one abc and one acb within participants:
+  with 16 completers the two blocks of a participant correlated only r = 0.18 and the 2nd
+  block was 4–7 points better (practice), so the within design gained little. Setting
+  `nblocks = 2` restores the within design (the rest of this item describes it).
+- **Testing bonus** (v5, by block accuracy P; no penalty): P ≤ 60%: $0; 60% < P ≤ 70%: +$0.50;
+  70% < P ≤ 80%: +$1; 80% < P ≤ 90%: +$1.50; 90% < P: +$2. Completers get $10 + bonus
+  ($10–12). Before v5:
+  −$0.50 / $0 / +$0.50 / +$1 at 55 / 60 / 75% per block. One block
   uses order a-b-c and the other a-c-b. The block order alternates across participants
   (DataPipe conditions, see Setup), or is set with `?first=abc|acb`.
 - **Places**: they follow the presentation order: 1st top, 2nd bottom-left, 3rd
   bottom-right. So in `abc` b is bottom-left and c bottom-right, and in `acb` the reverse.
   Each block uses a new set of fractals.
-- **Screening** (v3, `EXP_VERSION = 'v3-2screen-9row-70-80'`): 2 blocks with the same timing and
+- **Screening** (since v3, `EXP_VERSION = 'v3-2screen-9row-70-80'`; unchanged in v4): 2 blocks with the same timing and
   places, each with new fractals:
   1. type I: one feature (random slot) decides; it is shown first (top, stays on);
   2. type V: one feature (random slot) 75% on its own, the other two 50%; the 75% feature
@@ -49,7 +59,11 @@ outcome and the shape checks were removed.
 - **Duration**: in v1, completers took 45–51 min (testing ≈ 12.7 min per block, RT median
   ≈ 1.0–1.4 s; screening 150–195 trials). v2 completers took 34–43 min (instructions 2–5 min,
   screening 6–15 min, testing ≈ 12 min per block at ≈ 5 s per trial). v3 (shorter caps):
-  about 30–40 min.
+  completers took 28–45 min (≈ 4.9 s per trial: precue 0.5 + 2 s to the 3rd feature + RT
+  ≈ 0.9 + feedback 1.5). v4 (21 epochs, precue 0.25 s, feedback 1.25 s): ≈ 4.4 s per trial,
+  ≈ 12.3 min per testing block; applied to the v3 completers, +0.6 min on average, so
+  about 30–40 min. v5 (1 block × 320 trials at ≈ 4.4 s): testing ≈ 23.5 min; applied to the v3 completers,
+  about 32 min in all (28–43 min).
 
 ### Data columns (per trial)
 

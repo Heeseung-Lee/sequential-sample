@@ -6,9 +6,9 @@
 // centred on the fixation cross. On the stimulus clock, the first feature (top corner)
 // is shown from 0 s until the response, the second from 0.5 to 1 s and the third from
 // 2 to 2.5 s (each at its own bottom corner); F/K is accepted for 3 s from the third
-// onset. Testing: two type III blocks, order a-b-c in one and a-c-b in the other (a, b:
-// the two features each 75% predictive on their own; c: 50% on its own), in a random
-// block order per participant. The feature shown 1st is on top, the 2nd bottom-left and
+// onset. Testing (v5, between participants): one type III block of 320 trials, order
+// a-b-c or a-c-b (a, b: the two features each 75% predictive on their own; c: 50% on its
+// own), alternating across participants. The feature shown 1st is on top, the 2nd bottom-left and
 // the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening: 2 blocks
 // (type I, then type V, each with its informative feature on top) with the same timing,
 // passed by 9 correct in a row within 70 (block 1) or 80 (block 2) trials. No shape checks.
@@ -64,16 +64,18 @@ if (!LOCAL_TEST) {
 // form for this participant (set on the final screen); also used if saving fails
 let redirect_url = FORM_URL_COMPLETED;
 
-// The order of the two testing blocks (within participants) is drawn at random unless
-// set in the URL:
-//   ?first=abc or ?first=acb     presentation order of the first testing block
-// Any other value is ignored (random assignment).
-// version of this experiment, saved with the data (v3: 2 screening blocks, 9 in a row,
-// caps 70 and 80 trials; v2: 10 in a row within 130)
-const EXP_VERSION = 'v3-2screen-9row-70-80';  // + block order from DataPipe conditions
-// testing block length: NSTMREP_TEST epochs of the 8 stimuli (chosen so that a typical
-// session takes about 40 min; keep the instruction slides in step)
-const NSTMREP_TEST = 18;
+// The presentation order of the testing block (abc or acb, between participants) comes
+// from DataPipe's conditions unless set in the URL:
+//   ?first=abc or ?first=acb     presentation order of the (first) testing block
+// Any other value is ignored.
+// version of this experiment, saved with the data (v5: one testing block of 40 epochs,
+// abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
+// precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
+// trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
+const EXP_VERSION = 'v5-1block-40ep';  // + block order from DataPipe conditions
+// testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
+// about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
+const NSTMREP_TEST = 40;
 const URL_FIRST_ORDER = (function () {
   const v = _urlParams.get('first');
   return ((v === 'abc') || (v === 'acb')) ? v : null;
@@ -87,9 +89,9 @@ const DATAPIPE_URL = 'https://pipe.jspsych.org/api/data/';
 const DATAPIPE_EXPERIMENT_ID = 'KoQzcbOFST6o';
 const DATAPIPE_READY = (DATAPIPE_EXPERIMENT_ID.indexOf('REPLACE') !== 0);
 
-// order of the two testing blocks, balanced across participants: DataPipe's "Assign
-// conditions in sequence" (2 conditions) hands out 0, 1, 0, 1, ...; 0 = abc first,
-// 1 = acb first. ?first= in the URL takes precedence; in a local check, or if DataPipe
+// testing condition, balanced across participants: DataPipe's "Assign conditions in
+// sequence" (2 conditions) hands out 0, 1, 0, 1, ...; 0 = abc, 1 = acb (with two testing
+// blocks: the order of the first block). ?first= in the URL takes precedence; in a local check, or if DataPipe
 // cannot be reached within PIPE_CONDITION_TIMEOUT_MS, the order is drawn at random.
 const PIPE_CONDITION_URL = 'https://pipe.jspsych.org/api/condition/';
 const PIPE_CONDITION_TIMEOUT_MS = 5000;
@@ -1384,7 +1386,7 @@ async function experimentInit() {
                   return s;
           }
   
-          nblocks = 2; // testing blocks: one with order a-b-c, one with a-c-b
+          nblocks = 1; // testing blocks: 1 = abc or acb (between participants); 2 = both, within
   nstm = 8;
   nstmrep = NSTMREP_TEST; // epochs of the 8 stimuli per testing block
   ntrials = (nstm * nstmrep);
@@ -1402,16 +1404,16 @@ async function experimentInit() {
   nCombo_master = 9; // consecutive correct answers that pass a screening block
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
-  time_precue = 0.5; // empty flag before the first feature
+  time_precue = 0.25; // empty flag before the first feature
   time_dim = 0.5; // 2nd and 3rd features: shown for this long (the 1st stays until the response)
   time_gap = 1; // blank between the offset of the 2nd feature and the onset of the 3rd
   time_resp = 3; // response window, from the onset of the last feature
-  time_feed = 1.5;
+  time_feed = 1.25; // feedback after each response
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
   rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
-  // presentation order of the two testing blocks (within participants): URL, else
-  // DataPipe's sequential condition, else random
+  // testing condition (order of the first testing block): URL, else DataPipe's
+  // sequential condition, else random
   pipe_condition = ((URL_FIRST_ORDER === null) ? (await _pipeCondition()) : null);
   let _first;
   if ((URL_FIRST_ORDER !== null)) {
@@ -1426,7 +1428,7 @@ async function experimentInit() {
           order_source = 'random';
       }
   }
-  test_orders = [_first, ((_first === 'abc') ? 'acb' : 'abc')];
+  test_orders = [_first, ((_first === 'abc') ? 'acb' : 'abc')].slice(0, nblocks);
   order_from_url = ((URL_FIRST_ORDER !== null) ? 1 : 0);
   stm1 = [0, 0, 0];
   stm2 = [0, 0, 1];
@@ -2786,7 +2788,7 @@ function init_blockRoutineBegin(snapshot) {
             instruct_begin = "Screening blocks begin.\n\n";
         } else {
             if ((itraining === 0)) {
-                instruct_begin = "Testing blocks begin.\n\n";
+                instruct_begin = ((nblocks === 1) ? "The testing phase begins.\n\n" : "Testing blocks begin.\n\n");
             }
         }
     } else {
@@ -2801,7 +2803,7 @@ function init_blockRoutineBegin(snapshot) {
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
         if ((iblock === 1)) {
             // remind the testing-phase payment rules before the first testing block
-            txt_block = (instruct_begin + "Testing block = 1/" + nblocks.toString() + "\n\n" + instruct_block + "\n\nYour bonus for each testing block depends on your percentage of correct choices (P):\nP ≤ 55%: -$0.50 (penalty)\n55% < P ≤ 60%: $0\n60% < P ≤ 75%: +$0.50\n75% < P: +$1\nIf you complete all testing blocks, you will receive $" + base_payment.toString() + " plus your total bonus in testing blocks.\nAny negative bonus will not reduce the $" + base_payment.toString() + " base payment.\n\nPress the space bar to start!");
+            txt_block = ((nblocks === 1) ? (instruct_begin + "The testing block has " + ntrials.toString() + " trials.\n\n" + instruct_block + "\n\nYour bonus for this block depends on your percentage of correct choices (P):\nP ≤ 60%: $0\n60% < P ≤ 70%: +$0.50\n70% < P ≤ 80%: +$1\n80% < P ≤ 90%: +$1.50\n90% < P: +$2\nIf you complete this block, you will receive $" + base_payment.toString() + " plus your bonus.\n\nPress the space bar to start!") : (instruct_begin + "Testing block = 1/" + nblocks.toString() + "\n\n" + instruct_block + "\n\nYour bonus for each testing block depends on your percentage of correct choices (P):\nP ≤ 60%: $0\n60% < P ≤ 70%: +$0.50\n70% < P ≤ 80%: +$1\n80% < P ≤ 90%: +$1.50\n90% < P: +$2\nIf you complete all testing blocks, you will receive $" + base_payment.toString() + " plus your total bonus in testing blocks.\n\nPress the space bar to start!"));
         }
     } else {
         if ((itraining === 1)) {
@@ -3939,36 +3941,43 @@ function feedback_blockRoutineBegin(snapshot) {
       itxt_block_incentive = "";
       incent = 0;
       if ((itraining === 0)) {
-          // testing-block bonus by block accuracy
-          if ((pcorrect <= 0.55)) {
-              incent = (- 0.5);
+          // testing-block bonus by block accuracy (v5: no penalty; before v5: -0.5 / 0 / +0.5 / +1
+          // at 55 / 60 / 75%)
+          if ((pcorrect <= 0.6)) {
+              incent = 0;
           } else {
-              if ((pcorrect <= 0.6)) {
-                  incent = 0;
+              if ((pcorrect <= 0.7)) {
+                  incent = 0.5;
               } else {
-                  if ((pcorrect <= 0.75)) {
-                      incent = 0.5;
-                  } else {
+                  if ((pcorrect <= 0.8)) {
                       incent = 1;
+                  } else {
+                      if ((pcorrect <= 0.9)) {
+                          incent = 1.5;
+                      } else {
+                          incent = 2;
+                      }
                   }
               }
           }
           testing_bonus = (Math.round(((testing_bonus + incent) * 100)) / 100); // no float residue
-          // completers get base + testing bonus; a negative total never reduces the base
+          // completers get base + testing bonus (no negative bonus since v5; kept as a guard)
           total_payment = (base_payment + Math.max(0, testing_bonus));
           pcorrect_total = (util.round(((ncorrect_choice / nalltrial) * 100)) / 100);
           // each block shows only its own bonus; the history and the settlement come
           // after the last block
           testing_bonus_list.push(_fmtBonus(incent));
           itxt_block_incentive = ("Your bonus for this block: " + _fmtBonus(incent) + ".");
-          if ((iblock === nblocks)) {
+          if (((iblock === nblocks) && (nblocks === 1))) {
+              itxt_block_incentive = (itxt_block_incentive + "\n\nYou have completed the testing block!\n\nTotal payment: $" + base_payment.toFixed(2) + " base + $" + Math.max(0, testing_bonus).toFixed(2) + " bonus = $" + total_payment.toFixed(2));
+          } else if ((iblock === nblocks)) {
               const _rows = [];
               for (let _i = 0; _i < testing_bonus_list.length; _i += 3) {
                   _rows.push(testing_bonus_list.slice(_i, (_i + 3)).map(function (b, j) { return ("Block " + (_i + j + 1).toString() + ": " + b); }).join("     "));
               }
-              itxt_block_incentive = (itxt_block_incentive + "\n\nYou have completed all testing blocks!\n\nBonus per block:\n" + _rows.join("\n") + "\n\nTotal testing bonus: " + _fmtBonus(testing_bonus) + "\nTotal payment: $" + base_payment.toFixed(2) + " base + $" + Math.max(0, testing_bonus).toFixed(2) + " bonus = $" + total_payment.toFixed(2) + "\n(A negative total bonus counts as $0.)");
+              itxt_block_incentive = (itxt_block_incentive + "\n\nYou have completed all testing blocks!\n\nBonus per block:\n" + _rows.join("\n") + "\n\nTotal testing bonus: " + _fmtBonus(testing_bonus) + "\nTotal payment: $" + base_payment.toFixed(2) + " base + $" + Math.max(0, testing_bonus).toFixed(2) + " bonus = $" + total_payment.toFixed(2));
           }
-          itxt_block_feedback = ("Testing block " + iblock.toString() + "/" + nblocks.toString() + " completed.\n\n" + _acc_line + "\n" + itxt_block_incentive);
+          itxt_block_feedback = (((nblocks === 1) ? "Testing block completed.\n\n" : ("Testing block " + iblock.toString() + "/" + nblocks.toString() + " completed.\n\n")) + _acc_line + "\n" + itxt_block_incentive);
       } else {
           pcorrect_total = NaNVal;
           if (mastered_block) {
@@ -3979,7 +3988,7 @@ function feedback_blockRoutineBegin(snapshot) {
                   itxt_block_feedback = "Great! You answered " + nCombo_master.toString() + " trials correctly in a row.\nYou have completed this screening block and earned a $" + screening_bonus_block.toFixed(2) + " bonus.";
               }
               if ((iblock === npractice_blocks)) {
-                  itxt_block_feedback = (itxt_block_feedback + "\n\nYou passed the screening phase! The testing blocks begin next.");
+                  itxt_block_feedback = (itxt_block_feedback + ((nblocks === 1) ? "\n\nYou passed the screening phase! The testing block begins next." : "\n\nYou passed the screening phase! The testing blocks begin next."));
               }
           } else {
               // hit the screening cap: skip every remaining block

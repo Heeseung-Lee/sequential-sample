@@ -24,8 +24,8 @@ BLACK = (0, 0, 0)
 FONT = '/System/Library/Fonts/Helvetica.ttc'
 
 # study numbers shown on the slides (keep in step with main.js)
-N_TEST_BLOCKS = 2
-N_TEST_TRIALS = 144
+N_TEST_BLOCKS = 1
+N_TEST_TRIALS = 320
 N_SCREEN_BLOCKS = 2
 N_COMBO = 9
 N_SCREEN_MAX = (70, 80)  # trial cap of screening block 1 and 2
@@ -229,7 +229,8 @@ def slide7():
         (1, [('If you do not make %d correct choices in a row within this limit, your participation '
               'will end, and you will not continue to the remaining parts of the study.' % N_COMBO, False)]),
         (-1, []),
-        (0, [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)]),
+        (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
+             [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
         (1, [('In all blocks, the top image appears first and stays on, and the other two images '
               'appear briefly below it, one after the other. Keep your attention on the flag '
               'until the third image appears.', False)]),
@@ -250,21 +251,24 @@ def slide8():
         (1, [('You will earn an additional $%.2f bonus for each screening block you pass.' % SCREEN_BONUS, False)]),
         (1, [('If you do not pass the screening phase, you will receive $%.2f plus any bonus you have earned.' % FAIL_PAY, False)]),
         (-1, []),
-        (0, [('%d testing blocks' % N_TEST_BLOCKS, True)]),
-        (1, [('Your bonus for each testing block will depend on the percentage of correct choices (P). '
+        (0, [('1 testing block' if N_TEST_BLOCKS == 1 else '%d testing blocks' % N_TEST_BLOCKS, True)]),
+        (1, [('Your bonus for %s will depend on the percentage of correct choices (P). '
+              % ('the testing block' if N_TEST_BLOCKS == 1 else 'each testing block') +
               'Chance performance is 50%.', False)]),
     ])
     y = center_lines(d, y + 2, [
-        'P ≤ 55%: −$0.5 (penalty)',
-        '55% < P ≤ 60%: $0',
-        '60% < P ≤ 75%: $0.5',
-        '75% < P: $1',
+        'P ≤ 60%: $0',
+        '60% < P ≤ 70%: $0.5',
+        '70% < P ≤ 80%: $1',
+        '80% < P ≤ 90%: $1.5',
+        '90% < P: $2',
     ], F_BODY)
     bullets(d, 74, y + 18, [
-        (1, [('If you complete all testing blocks, you will receive $%d plus your total bonus in testing blocks. '
-              'Any negative bonus will not reduce the $%d base payment. $%d base payment includes the $%.1f bonus '
-              'earned during screening; it is not an additional payment on top of $%d.'
-              % (BASE_PAY, BASE_PAY, BASE_PAY, N_SCREEN_BLOCKS * SCREEN_BONUS, BASE_PAY), False)]),
+        (1, [((('If you complete the testing block, you will receive $%d plus your testing bonus. ' if N_TEST_BLOCKS == 1 else
+               'If you complete all testing blocks, you will receive $%d plus your total bonus in testing blocks. ') +
+              '$%d base payment includes the $%.1f bonus '
+              'earned during screening; it is not an additional payment on top of $%d.')
+              % (BASE_PAY, BASE_PAY, N_SCREEN_BLOCKS * SCREEN_BONUS, BASE_PAY), False)]),
     ])
     return im
 
