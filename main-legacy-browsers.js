@@ -4,14 +4,14 @@
 // variant: sequential_sample
 // The three features (fractals) of a flag sit on the corners of an equilateral triangle
 // centred on the flag centre (no fixation cross since v6-nofix). On the stimulus clock, the first
-// feature (top corner) and the second (bottom-left) appear together at 0 s and the third
-// (bottom-right) at 2 s in testing and at 1 s in screening (v7); all three stay on until the
-// response; F/K is accepted for 2 s from the third onset. Testing (v7, between participants): one type III block of 320 trials, order
+// feature (top corner) appears at 0 s, the second (bottom-left) at 0.5 s and the third
+// (bottom-right) at 2 s, in screening and testing alike (v8, as in v6); all three stay on until the
+// response; F/K is accepted for 2 s from the third onset. Testing (between participants): one type III block of 320 trials, order
 // a-b-c or a-c-b (a, b: the two features each 75% predictive on their own; c: 50% on its
 // own), alternating across participants. The feature shown 1st is on top, the 2nd bottom-left and
 // the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening: 2 blocks
-// (type I, then type V, each with its informative feature on top) with the same layout (third onset 1 s),
-// passed by 9 correct in a row within 60 (block 1; 70 before v6-cap60) or 80 (block 2) trials.
+// (type I, then type V, each with its informative feature on top) with the same layout and timing,
+// passed by 10 (block 1) or 6 (block 2) correct in a row (9 before v8) within 60 (block 1; 70 before v6-cap60) or 80 (block 2) trials.
 // No shape checks.
 
 
@@ -69,7 +69,16 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v7-pair-third-pay: as v7, screen-outs paid a
+// version of this experiment, saved with the data (v7-pair-third-pay-scr1-learn: as scr1, with a
+// v8-seq-10-6row: as v8-seq-8row, but screening block 1 is passed by 10 correct in a row and
+// block 2 by 6 (nCombo_by_block); v8-seq-8row (never run): as v7-pair-third-pay-scr1-learn, but the timing of v6 everywhere (features at
+// 0, 0.5 and 2 s, one at a time, in screening and testing) and screening blocks passed by
+// 8 correct in a row instead of 9;
+// v7-pair-third-pay-scr1-learn: as v7-pair-third-pay-scr1, with a
+// 'How to learn' instruction slide (slide 5, worked example of learning from feedback);
+// v7-pair-third-pay-scr1: as v7-pay, but in
+// screening block 1 the top feature comes alone at 0 s and both lower ones at 1 s;
+// v7-pair-third-pay: as v7, screen-outs paid a
 // flat $1.00 (block 1) or $1.30 (block 2); v7-pair-third: as v6-cap60, but the 1st and
 // 2nd features appear together at 0 s and the 3rd at 2 s (testing) or 1 s (screening);
 // v6-stay-2s-nofix-fb075-cap60: as fb075, with
@@ -82,7 +91,7 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v7-pair-third-pay';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v8-seq-10-6row';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
@@ -247,6 +256,7 @@ psychoJS.start({
     {'name': 'images/instruction/instruction.006.jpeg', 'path': 'images/instruction/instruction.006.jpeg'},
     {'name': 'images/instruction/instruction.007.jpeg', 'path': 'images/instruction/instruction.007.jpeg'},
     {'name': 'images/instruction/instruction.008.jpeg', 'path': 'images/instruction/instruction.008.jpeg'},
+    {'name': 'images/instruction/instruction.009.jpeg', 'path': 'images/instruction/instruction.009.jpeg'},
     {'name': 'images/fractals/1.png', 'path': 'images/fractals/1.png'},
     {'name': 'images/fractals/2.png', 'path': 'images/fractals/2.png'},
     {'name': 'images/fractals/3.png', 'path': 'images/fractals/3.png'},
@@ -442,9 +452,8 @@ var time_precue;
 var itime_precue;
 var time_resp;
 var time_feed;
-var time_second;
-var time_third_test;
-var time_third_screen;
+var onsets_screen;   // per screening block: onsets (s) of the 1st, 2nd and 3rd feature shown
+var onsets_test;     // testing: onsets (s) of the 1st, 2nd and 3rd feature shown
 var test_orders;
 var order_from_url;
 var order_source;
@@ -472,6 +481,11 @@ var type5_B;
 var type5_C;
 var screen_type1_dim;
 var nCombo_master;
+var nCombo_by_block;
+// consecutive correct answers that pass the current screening block (iblock)
+function _nCombo() {
+  return nCombo_by_block[Math.min(iblock, nCombo_by_block.length) - 1];
+}
 var unit_height;
 var pos_top;
 var pos_left;
@@ -738,10 +752,13 @@ function _perm3() {
 }
 
 // onset (s, from the start of the stimulus routine) of the k-th feature shown (k = 0..2):
-// 0, time_second (0: with the 1st), and time_third_test (2 s) or, in screening blocks,
-// time_third_screen (1 s); each stays on until the response
+// onsets_test[k] in testing, onsets_screen[iblock - 1][k] in screening; each stays on until the
+// response, and the response window opens with the last onset
 function _seqOnset(k) {
-  return ((k === 0) ? 0 : ((k === 1) ? time_second : ((itraining === 1) ? time_third_screen : time_third_test)));
+  if (itraining === 1) {
+    return onsets_screen[Math.min(iblock, onsets_screen.length) - 1][k];
+  }
+  return onsets_test[k];
 }
 
 // equilateral triangle (pointing up) of the given side, centred on its centroid
@@ -1020,7 +1037,7 @@ function test_introRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'test_intro' ---
-    test_intro_txt.setText("TEST\n\nYou did not answer " + nCombo_master.toString() + " trials correctly in a row within " + intrain.toString() + " trials.\n\nNow you will take a test of " + nscreen_test.toString() + " trials with the same emblems and the same rule.\nYou will NOT be told whether your answers are correct.\nYou need at least " + nscreen_test_pass.toString() + " correct answers to complete this block.\n\nPress the space bar to start the test!");
+    test_intro_txt.setText("TEST\n\nYou did not answer " + _nCombo().toString() + " trials correctly in a row within " + intrain.toString() + " trials.\n\nNow you will take a test of " + nscreen_test.toString() + " trials with the same emblems and the same rule.\nYou will NOT be told whether your answers are correct.\nYou need at least " + nscreen_test_pass.toString() + " correct answers to complete this block.\n\nPress the space bar to start the test!");
     test_intro_key.keys = undefined;
     test_intro_key.rt = undefined;
     _test_intro_allKeys = [];
@@ -1110,7 +1127,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image and the lower-left image of each flag appear together first.\nThe third image then appears at the lower right,\nand all three images stay on until you respond.\nRespond within 2 seconds after the third image appears.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThe top image of each flag appears first.\nThe two other images then appear below it, one after the other,\nand all three images stay on until you respond.\nRespond within 2 seconds after the third image appears.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1409,7 +1426,7 @@ async function experimentInit() {
   ntrials = (nstm * nstmrep);
   npractice_blocks = 2; // screening: type I, then type V (informative slot on top in both)
   // screening block iblock: up to nscreen_train[iblock - 1] trials with feedback, passed at once by
-  // nCombo_master correct in a row. With nscreen_test > 0, a block not passed by then ends
+  // _nCombo() correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
   nscreen_train = [60, 80]; // trial cap per screening block (block 1 was 70 before v6-cap60:
@@ -1418,13 +1435,17 @@ async function experimentInit() {
   nscreen_test_pass = 13;
   ntrials_practice = (Math.max(...nscreen_train) + nscreen_test); // longest screening block
   nstmrep_practice = Math.ceil((ntrials_practice / nstm)); // 10 epochs; the block ends at the cap
-  nCombo_master = 9; // consecutive correct answers that pass a screening block
+  nCombo_by_block = [10, 6]; // consecutive correct answers that pass screening block 1 / 2
+  // (v8-seq-10-6row; 8 in both in v8-seq-8row, 9 in both from v3 to v7)
+  nCombo_master = nCombo_by_block[0];
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
   time_precue = 0.25; // empty flag before the first feature
-  time_second = 0; // onset of the 2nd feature (s): together with the 1st (0.5 s before v7)
-  time_third_test = 2; // onset of the 3rd feature in the testing block (s)
-  time_third_screen = 1; // onset of the 3rd feature in the screening blocks (s; 2 s before v7)
+  // onsets (s) of the features shown 1st (top), 2nd (bottom-left) and 3rd (bottom-right):
+  // one at a time, at 0, 0.5 and 2 s, in both screening blocks and in testing (v8 = v6 timing;
+  // v7-pair-third-pay-scr1-learn: screening [[0, 1, 1], [0, 0, 1]], testing [0, 0, 2])
+  onsets_screen = [[0, 0.5, 2], [0, 0.5, 2]];
+  onsets_test = [0, 0.5, 2];
   // all three stay on until the response
   time_resp = 2; // response window, from the onset of the last feature
   time_feed = 0.75; // feedback after each response (1.25 s in v4-v6-nofix)
@@ -1542,7 +1563,7 @@ async function experimentInit() {
   instructionClock = new util.Clock();
   // Run 'Begin Experiment' code from code_instruction
   baseimagedir = "images/instruction";
-  image_files = [(baseimagedir + "/instruction.001.jpeg"), (baseimagedir + "/instruction.002.jpeg"), (baseimagedir + "/instruction.003.jpeg"), (baseimagedir + "/instruction.004.jpeg"), (baseimagedir + "/instruction.005.jpeg"), (baseimagedir + "/instruction.006.jpeg"), (baseimagedir + "/instruction.007.jpeg"), (baseimagedir + "/instruction.008.jpeg")];
+  image_files = [(baseimagedir + "/instruction.001.jpeg"), (baseimagedir + "/instruction.002.jpeg"), (baseimagedir + "/instruction.003.jpeg"), (baseimagedir + "/instruction.004.jpeg"), (baseimagedir + "/instruction.005.jpeg"), (baseimagedir + "/instruction.006.jpeg"), (baseimagedir + "/instruction.007.jpeg"), (baseimagedir + "/instruction.008.jpeg"), (baseimagedir + "/instruction.009.jpeg")];
   image_index = 0;
   n_images = image_files.length;
   exit_intro = false;
@@ -2060,9 +2081,9 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("order_source", order_source);
     psychoJS.experiment.addData("pipe_condition", ((pipe_condition === null) ? "" : pipe_condition));
     psychoJS.experiment.addData("exp_version", EXP_VERSION);
-    psychoJS.experiment.addData("time_second", time_second);
-    psychoJS.experiment.addData("time_third_test", time_third_test);
-    psychoJS.experiment.addData("time_third_screen", time_third_screen);
+    psychoJS.experiment.addData("onsets_screen", JSON.stringify(onsets_screen));
+    psychoJS.experiment.addData("onsets_test", JSON.stringify(onsets_test));
+    psychoJS.experiment.addData("nCombo_by_block", JSON.stringify(nCombo_by_block));
     psychoJS.experiment.addData("time_resp", time_resp);
     psychoJS.experiment.addData("local_test", (LOCAL_TEST ? 1 : 0));
     psychoJS.experiment.addData("bot_webdriver_start", ((navigator.webdriver === true) ? 1 : 0));
@@ -2819,9 +2840,9 @@ function init_blockRoutineBegin(snapshot) {
         instruct_block = "";
     }
     if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image and the lower-left image of an emblem appear together first; the third image then appears at the lower right, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \nThe top image of an emblem appears first; the two other images then appear below it, one after the other (lower left, then lower right), and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error. \nThe top image and the lower-left image of an emblem appear together first; the third image then appears at the lower right, and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
+        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \nThe top image of an emblem appears first; the two other images then appear below it, one after the other (lower left, then lower right), and all three stay on until you respond. After the third image appears, report the identity within 2 seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively.";
     }
     if ((itraining === 0)) {
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
@@ -2831,7 +2852,7 @@ function init_blockRoutineBegin(snapshot) {
         }
     } else {
         if ((itraining === 1)) {
-            txt_block = (((((((instruct_begin + "Screening block = ") + iblock.toString()) + "/") + npractice_blocks.toString()) + "\n\n") + instruct_block) + "\n\nAnswer " + nCombo_master.toString() + " trials correctly in a row to complete this block. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!");
+            txt_block = (((((((instruct_begin + "Screening block = ") + iblock.toString()) + "/") + npractice_blocks.toString()) + "\n\n") + instruct_block) + "\n\nAnswer " + _nCombo().toString() + " trials correctly in a row to complete this block. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!");
         }
     }
     color_A = precue_color[0];
@@ -3864,7 +3885,7 @@ function summary_trialRoutineEnd(snapshot) {
               }
           }
       }
-      // screening: nCombo_master correct in a row during training passes at once;
+      // screening: _nCombo() correct in a row during training passes at once;
       // otherwise the block ends with the test, scored on its own
       if ((itraining === 1)) {
           if (isTest) {
@@ -3877,7 +3898,7 @@ function summary_trialRoutineEnd(snapshot) {
                   repstm_loop.finished = true;
               }
           } else {
-              if ((nCombo >= nCombo_master)) {
+              if ((nCombo >= _nCombo())) {
                   mastered_block = true;
                   screen_pass_by = "run";
                   trial_loop.finished = true;
@@ -4008,7 +4029,7 @@ function feedback_blockRoutineBegin(snapshot) {
               if ((screen_pass_by === "test")) {
                   itxt_block_feedback = "You passed the test with " + ntest_correct.toString() + "/" + nscreen_test.toString() + " correct answers.\nYou have completed this screening block.";
               } else {
-                  itxt_block_feedback = "Great! You answered " + nCombo_master.toString() + " trials correctly in a row.\nYou have completed this screening block.";
+                  itxt_block_feedback = "Great! You answered " + _nCombo().toString() + " trials correctly in a row.\nYou have completed this screening block.";
               }
               if ((iblock === npractice_blocks)) {
                   itxt_block_feedback = (itxt_block_feedback + ((nblocks === 1) ? "\n\nYou passed the screening phase! The testing block begins next." : "\n\nYou passed the screening phase! The testing blocks begin next."));
@@ -4019,7 +4040,7 @@ function feedback_blockRoutineBegin(snapshot) {
               total_payment = _failPay(); // flat amount by the block stopped in (v7-pay: no + bonus)
               fail_payment = total_payment;
               block_loop.finished = true;
-              itxt_block_feedback = "You did not answer " + nCombo_master.toString() + " trials correctly in a row within " + intrain.toString() + " trials" + ((nscreen_test > 0) ? (", and you answered " + ntest_correct.toString() + "/" + nscreen_test.toString() + " test trials correctly (at least " + nscreen_test_pass.toString() + " needed)") : "") + ".\nThe study ends here. You will receive $" + total_payment.toFixed(2) + ".";
+              itxt_block_feedback = "You did not answer " + _nCombo().toString() + " trials correctly in a row within " + intrain.toString() + " trials" + ((nscreen_test > 0) ? (", and you answered " + ntest_correct.toString() + "/" + nscreen_test.toString() + " test trials correctly (at least " + nscreen_test_pass.toString() + " needed)") : "") + ".\nThe study ends here. You will receive $" + total_payment.toFixed(2) + ".";
           }
       }
       if ((itraining === 1)) {

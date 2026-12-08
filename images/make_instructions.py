@@ -1,12 +1,13 @@
 """Make the instruction slides of the sequential_sample experiment.
 
-No shape checks in this variant, so there are 8 slides:
+No shape checks in this variant, so there are 9 slides:
   1-3  copied unchanged from ../attention_cues/images/instruction (001-003)
-  4    task (top and lower-left images together, then the lower-right one; all stay on) drawn here
-  5    finger placement (F and K only)         attention_cues 006 with E/O removed
-  6    procedure                               drawn here
-  7    payment                                 drawn here
-  8    end                                     attention_cues 009 + completion-code warning
+  4    task (top image, then lower-left, then lower-right, one at a time; all stay on) drawn here
+  5    how to learn (guess first, learn from feedback; worked example) drawn here
+  6    finger placement (F and K only)         attention_cues 006 with E/O removed
+  7    procedure                               drawn here
+  8    payment                                 drawn here
+  9    end                                     attention_cues 009 + completion-code warning
 (1024 x 768, gray background, Helvetica, in the style of the originals)
 
 Run from this folder:  python3 make_instructions.py
@@ -27,7 +28,7 @@ FONT = '/System/Library/Fonts/Helvetica.ttc'
 N_TEST_BLOCKS = 1
 N_TEST_TRIALS = 320
 N_SCREEN_BLOCKS = 2
-N_COMBO = 9
+N_COMBO = (10, 6)  # correct in a row that pass screening block 1 / 2
 N_SCREEN_MAX = (60, 80)  # trial cap of screening block 1 and 2
 TIME_RESP = 2
 DURATION_MIN = '30\u201340'
@@ -155,15 +156,16 @@ def slide4():
     title_footer(d, 'Task')
     center_lines(d, 72, [
         'On each trial, you will see a flag with three images.',
-        'The top image and the lower-left image appear together first, and the',
-        'third image then appears at the lower right. All three stay on until you respond.',
+        'The top image appears first, then the two other images appear below it,',
+        'one after the other. All three images stay on until you respond.',
         'After the third image appears, decide whether the flag belongs to',
         'Unit F or Unit K: press \u2018F\u2019 for Unit F and \u2018K\u2019 for Unit K',
         'within %d seconds. Feedback will tell you whether you were correct.' % TIME_RESP,
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
     hgt = 240
-    flags = [mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
+    flags = [mini_flag([fr[0]], [PLACES[0]], hgt),
+             mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
              mini_flag(fr, PLACES[:3], hgt)]
     fw = flags[0].width
     gapx = 90
@@ -173,7 +175,7 @@ def slide4():
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        label = ['1st: two images together', '2nd: third image'][k]
+        label = ['1st: top image', '2nd image', '3rd image'][k]
         lw = d.textlength(label, font=F_BODY_B)
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < nf - 1:
@@ -182,10 +184,48 @@ def slide4():
     hands = two_hands()
     hx = W - 150 - hands.width
     im.paste(hands, (hx, 566))
-    d.text((150, 580), 'All images stay on until you respond.', font=F_SMALL, fill=BLACK)
-    d.text((150, 606), 'Respond within %d s after the third image.' % TIME_RESP, font=F_SMALL, fill=BLACK)
-    d.text((150, 632), 'Images of the same kind always appear', font=F_SMALL, fill=BLACK)
-    d.text((150, 656), 'at the same place within a block.', font=F_SMALL, fill=BLACK)
+    notes = ['All images stay on until you respond.',
+             'Respond within %d s after the third image.' % TIME_RESP,
+             'Images of the same kind always appear',
+             'at the same place within a block.']
+    for i, line in enumerate(notes):
+        d.text((150, 566 + 23 * i), line, font=F_SMALL, fill=BLACK)
+    return im
+
+
+def slide_learn():
+    # how to learn: everyone starts by guessing and learns from the feedback (no answers shown)
+    im = blank()
+    d = ImageDraw.Draw(im)
+    title_footer(d, 'How to learn')
+    center_lines(d, 72, [
+        'At the start of each block, you will NOT know which flags belong to',
+        'Unit F or Unit K. Everyone starts by guessing \u2014 this is expected.',
+        'After each choice, the feedback tells you whether you were correct.',
+        'The same flags come back many times, so use the feedback to work out',
+        'which images go with each unit. For example:',
+    ], F_BODY)
+    fr = [frac(2), frac(4), frac(6)]
+    hgt = 200
+    fl = mini_flag(fr, PLACES[:3], hgt)
+    fw = fl.width
+    gapx = 170
+    x0 = (W - (2 * fw + gapx)) // 2
+    y0 = 236
+    labels = [('Trial 1: you press F', 'Incorrect!', (190, 20, 20), 'So this flag belongs to Unit K.'),
+              ('Later, the same flag: you press K', 'Correct!', (0, 120, 0), 'You have learned it!')]
+    for k, (l1, l2, col, l3) in enumerate(labels):
+        x = x0 + k * (fw + gapx)
+        im.paste(fl, (x, y0))
+        cx = x + fw / 2
+        for j, (txt, f, c) in enumerate(((l1, F_SMALL, BLACK), (l2, F_BODY_B, col), (l3, F_SMALL, BLACK))):
+            tw = d.textlength(txt, font=f)
+            d.text((cx - tw / 2, y0 + hgt + 10 + 27 * j), txt, font=f, fill=c)
+    arrow(d, x0 + fw + 30, x0 + fw + gapx - 30, y0 + hgt // 2)
+    center_lines(d, 560, [
+        'Each block uses a NEW set of images, so you will start by guessing',
+        'again in every block. Your choices will get better as you learn.',
+    ], F_BODY)
     return im
 
 
@@ -223,17 +263,19 @@ def slide7():
         (0, [('%d screening blocks.' % N_SCREEN_BLOCKS, True)]),
         (1, [('You must pass %s screening blocks to continue to the testing phase.'
               % ('both' if N_SCREEN_BLOCKS == 2 else 'all %d' % N_SCREEN_BLOCKS), False)]),
-        (1, [('To pass each block, make %d correct choices in a row within %d trials (first block) '
-              'or %d trials (second block). As soon as you do, the block ends immediately.'
-              % ((N_COMBO,) + N_SCREEN_MAX), False)]),
-        (1, [('If you do not make %d correct choices in a row within this limit, your participation '
-              'will end, and you will not continue to the remaining parts of the study.' % N_COMBO, False)]),
+        (1, [('To pass the first block, make %d correct choices in a row within %d trials; to pass '
+              'the second block, make %d correct choices in a row within %d trials. As soon as you do, '
+              'the block ends immediately.'
+              % (N_COMBO[0], N_SCREEN_MAX[0], N_COMBO[1], N_SCREEN_MAX[1]), False)]),
+        (1, [('If you do not do so within this limit, your participation '
+              'will end, and you will not continue to the remaining parts of the study.', False)]),
         (-1, []),
         (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
-        (1, [('In all blocks, the top image and the lower-left image appear together first, and the '
-              'third image then appears at the lower right; all three stay on until you respond. Keep '
-              'your attention on the flag until the third image appears.', False)]),
+        (-1, []),
+        (0, [('Image timing: ', True), ('In every block, the top image appears first, and the two lower images then follow '
+              'one after the other (lower left, then lower right). All images stay on until you respond. Keep your '
+              'attention on the flag until the last image appears.', False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
@@ -295,8 +337,9 @@ def main():
             os.remove(os.path.join(OUT, f))
     for src_n, n in ((1, 1), (2, 2), (3, 3)):
         shutil.copyfile(os.path.join(SRC, 'instruction.%03d.jpeg' % src_n), os.path.join(OUT, 'instruction.%03d.jpeg' % n))
-    # slide7 = procedure, slide8 = payment (function names kept from the 9-slide version)
-    for n, fn in ((4, slide4), (5, slide_fingers), (6, slide7), (7, slide8), (8, slide_end)):
+    # slide7 = procedure, slide8 = payment (function names kept from the 9-slide version);
+    # slide_learn (5) explains learning by trial and error (added after participant feedback)
+    for n, fn in ((4, slide4), (5, slide_learn), (6, slide_fingers), (7, slide7), (8, slide8), (9, slide_end)):
         fn().save(os.path.join(OUT, 'instruction.%03d.jpeg' % n), quality=95)
     print('wrote', sorted(os.listdir(OUT)))
 
