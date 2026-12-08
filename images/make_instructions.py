@@ -27,10 +27,10 @@ FONT = '/System/Library/Fonts/Helvetica.ttc'
 N_TEST_BLOCKS = 2
 N_TEST_TRIALS = 144
 N_SCREEN_BLOCKS = 2
-N_COMBO = 10
-N_SCREEN_MAX = 130
+N_COMBO = 9
+N_SCREEN_MAX = (70, 80)  # trial cap of screening block 1 and 2
 TIME_RESP = 3
-DURATION_MIN = '40\u201345'
+DURATION_MIN = '30\u201340'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
 FAIL_PAY = 0.5
@@ -223,10 +223,11 @@ def slide7():
         (0, [('%d screening blocks.' % N_SCREEN_BLOCKS, True)]),
         (1, [('You must pass %s screening blocks to continue to the testing phase.'
               % ('both' if N_SCREEN_BLOCKS == 2 else 'all %d' % N_SCREEN_BLOCKS), False)]),
-        (1, [('To pass each block, make %d correct choices in a row within %d trials. '
-              'As soon as you do, the block ends immediately.' % (N_COMBO, N_SCREEN_MAX), False)]),
-        (1, [('If you do not make %d correct choices in a row within %d trials, your participation '
-              'will end, and you will not continue to the remaining parts of the study.' % (N_COMBO, N_SCREEN_MAX), False)]),
+        (1, [('To pass each block, make %d correct choices in a row within %d trials (first block) '
+              'or %d trials (second block). As soon as you do, the block ends immediately.'
+              % ((N_COMBO,) + N_SCREEN_MAX), False)]),
+        (1, [('If you do not make %d correct choices in a row within this limit, your participation '
+              'will end, and you will not continue to the remaining parts of the study.' % N_COMBO, False)]),
         (-1, []),
         (0, [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)]),
         (1, [('In all blocks, the top image appears first and stays on, and the other two images '

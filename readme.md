@@ -30,7 +30,7 @@ outcome and the shape checks were removed.
 - **Places**: they follow the presentation order: 1st top, 2nd bottom-left, 3rd
   bottom-right. So in `abc` b is bottom-left and c bottom-right, and in `acb` the reverse.
   Each block uses a new set of fractals.
-- **Screening** (v2, `EXP_VERSION = 'v2-2screen-10row'`): 2 blocks with the same timing and
+- **Screening** (v3, `EXP_VERSION = 'v3-2screen-9row-70-80'`): 2 blocks with the same timing and
   places, each with new fractals:
   1. type I: one feature (random slot) decides; it is shown first (top, stays on);
   2. type V: one feature (random slot) 75% on its own, the other two 50%; the 75% feature
@@ -38,14 +38,18 @@ outcome and the shape checks were removed.
      one-feature rule never gets more than 3 right in a row.
 
   The order of the other two features is random per block. To pass a block, a participant
-  needs **10 correct in a row** within 130 trials. With independent trials, someone at 50%
-  passes both blocks with p ≈ 0.003 and someone at 65% with p ≈ 0.21 (v1, 3 blocks × 7 in
-  a row: 0.06 and 0.77).
+  needs **9 correct in a row** within **70 trials (block 1)** or **80 trials (block 2)**.
+  With independent trials, someone at 50% passes a block with p ≈ 0.06 (block 1) or 0.07
+  (block 2).
+  v2 (2026-12-07, 10 in a row within 130 trials) passed only 4 of 26 participants: block 1
+  20/26, block 2 (type V) 4/20. Passers needed a median of 24 trials in block 1 and 56–80
+  in block 2; failers spent the full 130 trials (≈11 min) per block, hence the shorter caps.
   v1 (first Prolific run, 2026-12-07) had 3 blocks (type I, IV, V) and 7 in a row; most
   failures were in the type IV block.
 - **Duration**: in v1, completers took 45–51 min (testing ≈ 12.7 min per block, RT median
-  ≈ 1.0–1.4 s; screening 150–195 trials). v2 removes the type IV block, so about 40–45 min is
-  expected.
+  ≈ 1.0–1.4 s; screening 150–195 trials). v2 completers took 34–43 min (instructions 2–5 min,
+  screening 6–15 min, testing ≈ 12 min per block at ≈ 5 s per trial). v3 (shorter caps):
+  about 30–40 min.
 
 ### Data columns (per trial)
 

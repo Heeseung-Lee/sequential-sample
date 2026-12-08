@@ -11,7 +11,7 @@
 // block order per participant. The feature shown 1st is on top, the 2nd bottom-left and
 // the 3rd bottom-right (abc: b left, c right; acb: c left, b right). Screening: 2 blocks
 // (type I, then type V, each with its informative feature on top) with the same timing,
-// passed by 10 correct in a row within 130 trials. No shape checks.
+// passed by 9 correct in a row within 70 (block 1) or 80 (block 2) trials. No shape checks.
 
 
 
@@ -51,8 +51,8 @@ function _localNumParam(name) {
 // CHECK MODE: trials per testing block for a quick run-through. Set to null for the
 // real experiment (120 trials per block). Local check: ?ntest=<n>
 const CHECK_NTRIALS_TEST = _localNumParam('ntest');
-// CHECK MODE: trial cap per screening block. Set to null for the real experiment (130
-// trials). Local check: ?nscreen=<n>
+// CHECK MODE: trial cap per screening block. Set to null for the real experiment (70 and
+// 80 trials). Local check: ?nscreen=<n>
 const CHECK_NTRIALS_SCREEN = _localNumParam('nscreen');
 // CHECK MODE: skip the screening blocks and start with the testing blocks (for
 // review). Set to false for the real experiment. Local check: ?skipscreen=1
@@ -68,8 +68,9 @@ let redirect_url = FORM_URL_COMPLETED;
 // set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the first testing block
 // Any other value is ignored (random assignment).
-// version of this experiment, saved with the data (v2: 2 screening blocks, 10 in a row)
-const EXP_VERSION = 'v2-2screen-10row';  // + block order from DataPipe conditions
+// version of this experiment, saved with the data (v3: 2 screening blocks, 9 in a row,
+// caps 70 and 80 trials; v2: 10 in a row within 130)
+const EXP_VERSION = 'v3-2screen-9row-70-80';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (chosen so that a typical
 // session takes about 40 min; keep the instruction slides in step)
 const NSTMREP_TEST = 18;
@@ -1388,16 +1389,17 @@ async function experimentInit() {
   nstmrep = NSTMREP_TEST; // epochs of the 8 stimuli per testing block
   ntrials = (nstm * nstmrep);
   npractice_blocks = 2; // screening: type I, then type V (informative slot on top in both)
-  // screening block: up to nscreen_train trials with feedback, passed at once by
+  // screening block iblock: up to nscreen_train[iblock - 1] trials with feedback, passed at once by
   // nCombo_master correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
-  nscreen_train = 130;
+  nscreen_train = [70, 80]; // trial cap per screening block (passers in v2: block 1 median 24,
+  // all but 3 of 24 by 50 trials; block 2: 56-80)
   nscreen_test = 0;
   nscreen_test_pass = 13;
-  ntrials_practice = (nscreen_train + nscreen_test); // longest screening block
-  nstmrep_practice = Math.ceil((ntrials_practice / nstm)); // 17 epochs; the block ends at the cap
-  nCombo_master = 10; // consecutive correct answers that pass a screening block
+  ntrials_practice = (Math.max(...nscreen_train) + nscreen_test); // longest screening block
+  nstmrep_practice = Math.ceil((ntrials_practice / nstm)); // 10 epochs; the block ends at the cap
+  nCombo_master = 9; // consecutive correct answers that pass a screening block
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
   time_precue = 0.5; // empty flag before the first feature
@@ -2688,7 +2690,7 @@ function init_blockRoutineBegin(snapshot) {
     iblock = (block_loop.thisRepN + 1 + screen_skip);
     if ((iblock <= npractice_blocks)) {
         itraining = 1;
-        intrain = nscreen_train;
+        intrain = nscreen_train[iblock - 1];
         if ((CHECK_NTRIALS_SCREEN !== null)) {
             intrain = CHECK_NTRIALS_SCREEN;
         }
