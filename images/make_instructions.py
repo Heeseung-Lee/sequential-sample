@@ -248,7 +248,6 @@ def slide8():
     title_footer(d, 'Payment')
     y = bullets(d, 74, 108, [
         (0, [('%d screening blocks' % N_SCREEN_BLOCKS, True)]),
-        (1, [('You will earn an additional $%.2f bonus for each screening block you pass.' % SCREEN_BONUS, False)]),
         (1, [('If you do not pass the screening phase, you will receive $%.2f in total if the study ends in '
               'the first block, or $%.2f if it ends in the second block.' % FAIL_PAY, False)]),
         (1, [('These amounts meet Prolific\u2019s minimum hourly rate for the median time spent by '
@@ -267,11 +266,9 @@ def slide8():
         '90% < P: $2',
     ], F_BODY)
     bullets(d, 74, y + 18, [
-        (1, [((('If you complete the testing block, you will receive $%d plus your testing bonus. ' if N_TEST_BLOCKS == 1 else
-               'If you complete all testing blocks, you will receive $%d plus your total bonus in testing blocks. ') +
-              '$%d base payment includes the $%.1f bonus '
-              'earned during screening; it is not an additional payment on top of $%d.')
-              % (BASE_PAY, BASE_PAY, N_SCREEN_BLOCKS * SCREEN_BONUS, BASE_PAY), False)]),
+        (1, [((('If you complete the testing block, you will receive $%d plus your testing bonus.' if N_TEST_BLOCKS == 1 else
+               'If you complete all testing blocks, you will receive $%d plus your total bonus in testing blocks.'))
+              % BASE_PAY, False)]),
     ])
     return im
 

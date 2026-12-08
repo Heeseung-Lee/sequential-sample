@@ -1524,7 +1524,7 @@ async function experimentInit() {
   // ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
   fail_payment_by_block = [1.0, 1.3];
   fail_payment = fail_payment_by_block[0];
-  screening_bonus_block = 0.5; // per completed screening block (shown to passers; included in the base payment)
+  screening_bonus_block = 0.5; // logged only (screening_bonus); not shown or paid since v7-pay
   screening_bonus = 0;
   testing_bonus = 0;
   testing_bonus_list = []; // per-block testing bonuses, shown on each block summary
@@ -2831,7 +2831,7 @@ function init_blockRoutineBegin(snapshot) {
         }
     } else {
         if ((itraining === 1)) {
-            txt_block = (((((((instruct_begin + "Screening block = ") + iblock.toString()) + "/") + npractice_blocks.toString()) + "\n\n") + instruct_block) + "\n\nAnswer " + nCombo_master.toString() + " trials correctly in a row to complete this block and earn a $" + screening_bonus_block.toFixed(2) + " bonus. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!");
+            txt_block = (((((((instruct_begin + "Screening block = ") + iblock.toString()) + "/") + npractice_blocks.toString()) + "\n\n") + instruct_block) + "\n\nAnswer " + nCombo_master.toString() + " trials correctly in a row to complete this block. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!");
         }
     }
     color_A = precue_color[0];
@@ -4006,9 +4006,9 @@ function feedback_blockRoutineBegin(snapshot) {
           if (mastered_block) {
               screening_bonus = (Math.round(((screening_bonus + screening_bonus_block) * 100)) / 100); // no float residue
               if ((screen_pass_by === "test")) {
-                  itxt_block_feedback = "You passed the test with " + ntest_correct.toString() + "/" + nscreen_test.toString() + " correct answers.\nYou have completed this screening block and earned a $" + screening_bonus_block.toFixed(2) + " bonus.";
+                  itxt_block_feedback = "You passed the test with " + ntest_correct.toString() + "/" + nscreen_test.toString() + " correct answers.\nYou have completed this screening block.";
               } else {
-                  itxt_block_feedback = "Great! You answered " + nCombo_master.toString() + " trials correctly in a row.\nYou have completed this screening block and earned a $" + screening_bonus_block.toFixed(2) + " bonus.";
+                  itxt_block_feedback = "Great! You answered " + nCombo_master.toString() + " trials correctly in a row.\nYou have completed this screening block.";
               }
               if ((iblock === npractice_blocks)) {
                   itxt_block_feedback = (itxt_block_feedback + ((nblocks === 1) ? "\n\nYou passed the screening phase! The testing block begins next." : "\n\nYou passed the screening phase! The testing blocks begin next."));
