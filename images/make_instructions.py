@@ -33,7 +33,7 @@ TIME_RESP = 2
 DURATION_MIN = '30\u201340'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
-FAIL_PAY = 0.5
+FAIL_PAY = 1.0
 
 
 def font(size, bold=False):

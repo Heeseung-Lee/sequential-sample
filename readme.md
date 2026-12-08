@@ -23,7 +23,7 @@ outcome and the shape checks were removed.
 
   (v5 and before: the 2nd and 3rd features were shown for 0.5 s each, 0.5–1 s and 2–2.5 s.)
   F/K is accepted from the onset of the third feature (2 s) for 2 s (`time_resp`; 3 s in v5), and a
-  response ends the trial. Feedback (1.25 s; 1.5 s before v4) shows the three features together at their
+  response ends the trial. Feedback (0.75 s since `v6-stay-2s-nofix-fb075`; 1.25 s in v4–v6; 1.5 s before v4) shows the three features together at their
   places with Correct!/Incorrect!. A response with RT ≤ 0.1 s adds a 2 s warning ("Too fast!"). The summary screen after every block shows the block accuracy (% correct, n/N trials).
 - **Testing** (v6, `EXP_VERSION = 'v6-stay-2s'`; v5 `'v5-1block-40ep'` had the same design with brief 2nd/3rd features and a 3 s window): **one block of 320 trials** (40 epochs of
   the 8 stimuli, `NSTMREP_TEST`), order `abc` or `acb` **between participants**
@@ -34,7 +34,9 @@ outcome and the shape checks were removed.
   `nblocks = 2` restores the within design (the rest of this item describes it).
 - **Testing bonus** (v5, by block accuracy P; no penalty): P ≤ 60%: $0; 60% < P ≤ 70%: +$0.50;
   70% < P ≤ 80%: +$1; 80% < P ≤ 90%: +$1.50; 90% < P: +$2. Completers get $10 + bonus
-  ($10–12). Before v5:
+  ($10–12). Screened-out participants get $1.00 plus $0.50 per screening block passed
+  (block 1 failure $1.00, block 2 failure $1.50; $0.50 / $1.00 before `v6-stay-2s-nofix-fb075`).
+  Before v5:
   −$0.50 / $0 / +$0.50 / +$1 at 55 / 60 / 75% per block. One block
   uses order a-b-c and the other a-c-b. The block order alternates across participants
   (DataPipe conditions, see Setup), or is set with `?first=abc|acb`.

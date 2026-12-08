@@ -75,14 +75,16 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v6-stay-2s-nofix: as v6, without the
+// version of this experiment, saved with the data (v6-stay-2s-nofix-fb075: as v6-nofix,
+// with feedback shortened from 1.25 to 0.75 s and the screen-out payment raised from
+// $0.50 to $1.00 (+ $0.50 per screening block passed); v6-stay-2s-nofix: as v6, without the
 // fixation cross on any screen; v6: as v5, but the 2nd and 3rd features
 // stay on until the response and the response window is 2 s (v5: 2nd and 3rd shown for 0.5 s
 // each, 3 s window); v5: one testing block of 40 epochs,
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v6-stay-2s-nofix';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v6-stay-2s-nofix-fb075';  // + block order from DataPipe conditions
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
@@ -1418,7 +1420,7 @@ async function experimentInit() {
   time_dim = 0.5; // onset of the 2nd feature (s); all three stay on until the response
   time_gap = 1; // the 3rd feature comes time_dim + time_gap after the 2nd (onset at 2 s)
   time_resp = 2; // response window, from the onset of the last feature
-  time_feed = 1.25; // feedback after each response
+  time_feed = 0.75; // feedback after each response (1.25 s in v4-v6-nofix)
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
   rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
@@ -1510,7 +1512,8 @@ async function experimentInit() {
   pos_trialinfo_x = (- 0.6);
   pos_trialinfo_y = 0.35;
   base_payment = 10; // paid on completing all testing blocks, plus the testing bonus only
-  fail_payment = 0.5; // paid when stopped at screening (plus screening bonus earned)
+  fail_payment = 1.0; // paid when stopped at screening (plus screening bonus earned);
+  // $0.50 before v6-fb075, raised to about the Prolific minimum rate for ~9-12 min
   screening_bonus_block = 0.5; // per completed screening block (counts only if stopped at screening)
   screening_bonus = 0;
   testing_bonus = 0;
