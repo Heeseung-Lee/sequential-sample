@@ -69,7 +69,11 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v8-seq-10-6row-acbonly: as v8-seq-10-6row, but
+// version of this experiment, saved with the data (v8-seq-10-6row-atest: as v8-seq-10-6row, but
+// the order is drawn from DataPipe's sequential condition only when testing starts (after both
+// screening blocks are passed; ASSIGN_ORDER_AT_TESTING), so only testing entrants use up
+// conditions; PIPE_ACB_VALUE names the condition value that means acb;
+// v8-seq-10-6row-acbonly: as v8-seq-10-6row, but
 // every participant gets acb (FORCE_FIRST_ORDER), to fill the acb group once abc had enough;
 // v7-pair-third-pay-scr1-learn: as scr1, with a
 // v8-seq-10-6row: as v8-seq-8row, but screening block 1 is passed by 10 correct in a row and
@@ -93,13 +97,17 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v8-seq-10-6row-acbonly';  // + block order (forced acb; see FORCE_FIRST_ORDER)
+const EXP_VERSION = 'v8-seq-10-6row-atest';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
 // Order given to every participant regardless of DataPipe ('abc' or 'acb'); null = use
 // DataPipe's balanced conditions. ?first= in the URL still takes precedence.
-const FORCE_FIRST_ORDER = 'acb';
+const FORCE_FIRST_ORDER = null;
+// Draw the order from DataPipe only when testing starts (after screening) instead of at the
+// start; PIPE_ACB_VALUE is the DataPipe condition value (0 or 1) that means acb.
+const ASSIGN_ORDER_AT_TESTING = true;
+const PIPE_ACB_VALUE = 1;
 const URL_FIRST_ORDER = (function () {
   const v = _urlParams.get('first');
   return ((v === 'abc') || (v === 'acb')) ? v : null;
@@ -119,6 +127,24 @@ const DATAPIPE_READY = (DATAPIPE_EXPERIMENT_ID.indexOf('REPLACE') !== 0);
 // cannot be reached within PIPE_CONDITION_TIMEOUT_MS, the order is drawn at random.
 const PIPE_CONDITION_URL = 'https://pipe.jspsych.org/api/condition/';
 const PIPE_CONDITION_TIMEOUT_MS = 5000;
+// order drawn when testing starts (ASSIGN_ORDER_AT_TESTING): DataPipe's sequential condition,
+// PIPE_ACB_VALUE = acb, else (no answer within the timeout, or a local check) random; logged
+// on the row of the first testing block's init_block
+async function _assignOrderAtTesting() {
+  pipe_condition = await _pipeCondition();
+  let _first;
+  if (((pipe_condition === 0) || (pipe_condition === 1))) {
+    _first = ((pipe_condition === PIPE_ACB_VALUE) ? 'acb' : 'abc');
+    order_source = 'datapipe_at_testing';
+  } else {
+    _first = ((util.randint(0, 2) === 0) ? 'abc' : 'acb');
+    order_source = 'random_at_testing';
+  }
+  test_orders = [_first, ((_first === 'abc') ? 'acb' : 'abc')].slice(0, nblocks);
+  psychoJS.experiment.addData('test_orders', test_orders);
+  psychoJS.experiment.addData('order_source', order_source);
+  psychoJS.experiment.addData('pipe_condition', ((pipe_condition === null) ? '' : pipe_condition));
+}
 async function _pipeCondition() {
   if (LOCAL_TEST || !DATAPIPE_READY) {
     return null;
@@ -1459,9 +1485,13 @@ async function experimentInit() {
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
   // testing condition (order of the first testing block): URL, else DataPipe's
   // sequential condition, else random
-  pipe_condition = (((URL_FIRST_ORDER === null) && (FORCE_FIRST_ORDER === null)) ? (await _pipeCondition()) : null);
+  const _defer_order = (ASSIGN_ORDER_AT_TESTING && (URL_FIRST_ORDER === null) && (FORCE_FIRST_ORDER === null));
+  pipe_condition = (((URL_FIRST_ORDER === null) && (FORCE_FIRST_ORDER === null) && !_defer_order) ? (await _pipeCondition()) : null);
   let _first;
-  if ((URL_FIRST_ORDER !== null)) {
+  if (_defer_order) {
+      _first = 'pending'; // drawn in init_block when testing starts (_assignOrderAtTesting)
+      order_source = 'pending';
+  } else if ((URL_FIRST_ORDER !== null)) {
       _first = URL_FIRST_ORDER;
       order_source = 'url';
   } else if ((FORCE_FIRST_ORDER !== null)) {
@@ -1476,7 +1506,7 @@ async function experimentInit() {
           order_source = 'random';
       }
   }
-  test_orders = [_first, ((_first === 'abc') ? 'acb' : 'abc')].slice(0, nblocks);
+  test_orders = ((_first === 'pending') ? ['pending'] : [_first, ((_first === 'abc') ? 'acb' : 'abc')].slice(0, nblocks));
   order_from_url = ((URL_FIRST_ORDER !== null) ? 1 : 0);
   stm1 = [0, 0, 0];
   stm2 = [0, 0, 1];
@@ -2796,6 +2826,9 @@ function init_blockRoutineBegin(snapshot) {
                 }
             }
         }
+    }
+    if (((itraining === 0) && (test_orders[0] === 'pending'))) {
+        await _assignOrderAtTesting();
     }
     if ((itraining === 0)) {
         istimidx = stimidx_test[(iblock - 1)];
