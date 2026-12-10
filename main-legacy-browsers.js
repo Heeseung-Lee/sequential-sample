@@ -69,7 +69,9 @@ let redirect_url = FORM_URL_COMPLETED;
 // from DataPipe's conditions unless set in the URL:
 //   ?first=abc or ?first=acb     presentation order of the (first) testing block
 // Any other value is ignored.
-// version of this experiment, saved with the data (v7-pair-third-pay-scr1-learn: as scr1, with a
+// version of this experiment, saved with the data (v8-seq-10-6row-acbonly: as v8-seq-10-6row, but
+// every participant gets acb (FORCE_FIRST_ORDER), to fill the acb group once abc had enough;
+// v7-pair-third-pay-scr1-learn: as scr1, with a
 // v8-seq-10-6row: as v8-seq-8row, but screening block 1 is passed by 10 correct in a row and
 // block 2 by 6 (nCombo_by_block); v8-seq-8row (never run): as v7-pair-third-pay-scr1-learn, but the timing of v6 everywhere (features at
 // 0, 0.5 and 2 s, one at a time, in screening and testing) and screening blocks passed by
@@ -91,10 +93,13 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v8-seq-10-6row';  // + block order from DataPipe conditions
+const EXP_VERSION = 'v8-seq-10-6row-acbonly';  // + block order (forced acb; see FORCE_FIRST_ORDER)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (40 epochs = 320 trials; at
 // about 4.4 s per trial the block takes about 23.5 min; keep the instruction slides in step)
 const NSTMREP_TEST = 40;
+// Order given to every participant regardless of DataPipe ('abc' or 'acb'); null = use
+// DataPipe's balanced conditions. ?first= in the URL still takes precedence.
+const FORCE_FIRST_ORDER = 'acb';
 const URL_FIRST_ORDER = (function () {
   const v = _urlParams.get('first');
   return ((v === 'abc') || (v === 'acb')) ? v : null;
@@ -1454,11 +1459,14 @@ async function experimentInit() {
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
   // testing condition (order of the first testing block): URL, else DataPipe's
   // sequential condition, else random
-  pipe_condition = ((URL_FIRST_ORDER === null) ? (await _pipeCondition()) : null);
+  pipe_condition = (((URL_FIRST_ORDER === null) && (FORCE_FIRST_ORDER === null)) ? (await _pipeCondition()) : null);
   let _first;
   if ((URL_FIRST_ORDER !== null)) {
       _first = URL_FIRST_ORDER;
       order_source = 'url';
+  } else if ((FORCE_FIRST_ORDER !== null)) {
+      _first = FORCE_FIRST_ORDER;
+      order_source = 'forced';
   } else {
       if (((pipe_condition === 0) || (pipe_condition === 1))) {
           _first = ((pipe_condition === 0) ? 'abc' : 'acb');
