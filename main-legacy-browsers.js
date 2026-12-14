@@ -33,8 +33,8 @@ const psychoJS = new PsychoJS({
 // link (completed vs screened out). The form is chosen on the final screen; there is
 // no cancellation URL, so quitting with Escape does not redirect.
 // TODO before the study: new forms with this study's Prolific completion links.
-const FORM_URL_COMPLETED = 'https://docs.google.com/forms/d/e/1FAIpQLSdt_eOHFUXn_FazH1RBIjkF9Tc13nMGPDh1QZUEK84Bn3aENA/viewform?usp=publish-editor';
-const FORM_URL_SCREENED_OUT = 'https://docs.google.com/forms/d/e/1FAIpQLSewdlnEx9qpTNahnsCns5CbcPEam0DT10RgMWz-cPh1ISQEeg/viewform?usp=publish-editor';
+const FORM_URL_COMPLETED = 'https://docs.google.com/forms/d/e/1FAIpQLScvPHEu5QGpDrekGYEGeYGo9XRbMLdfaDxDvJuziW62WOVbRA/viewform?usp=publish-editor';
+const FORM_URL_SCREENED_OUT = 'https://docs.google.com/forms/d/e/1FAIpQLSfrPVSdrI-NGYOoaIK-AZsW1XwTb5NDJn73H2aMT9MxnZYaVg/viewform?usp=publish-editor';
 
 // Running from this computer (http://localhost or 127.0.0.1) for a check: the results
 // are downloaded as a CSV instead of being sent to DataPipe, and the URL options below
