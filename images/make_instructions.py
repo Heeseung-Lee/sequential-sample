@@ -25,16 +25,19 @@ BLACK = (0, 0, 0)
 FONT = '/System/Library/Fonts/Helvetica.ttc'
 
 # study numbers shown on the slides (keep in step with main.js)
-N_TEST_BLOCKS = 1
-N_TEST_TRIALS = 320
-N_SCREEN_BLOCKS = 2
-N_COMBO = (10, 6)  # correct in a row that pass screening block 1 / 2
-N_SCREEN_MAX = (60, 80)  # trial cap of screening block 1 and 2
-TIME_RESP = 2
-DURATION_MIN = '30\u201340'
+N_TEST_BLOCKS = 2
+N_TEST_TRIALS = 160  # per block (v9: 2 x 20 epochs; v5-v8: 1 x 320)
+BONUS_SCALE = 0.5  # per-block bonus = table x BONUS_SCALE (main.js TEST_BONUS_SCALE)
+N_SCREEN_BLOCKS = 1
+N_COMBO = (16,)  # correct in a row that pass the screening block (v9; v8: 10, 6)
+N_SCREEN_MAX = (60,)  # trial cap of the screening block (v8: 60, 80)
+TIME_RESP = 1.2
+DURATION_MIN = '25\u201335'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
-FAIL_PAY = (1.0, 1.3)  # total paid when stopped in screening block 1 / 2
+N_NO_THIRD_SCREEN = 8  # main.js: no 3rd image in the first 8 screening trials
+N_NO_THIRD_TEST = 32  # ... and in the first 32 trials (4 epochs) of each testing block
+FAIL_PAY = (1.0,)  # total paid when stopped in screening (v8: 1.0, 1.3)
 
 
 def font(size, bold=False):
@@ -107,15 +110,25 @@ PLACES = [(531, 307), (448, 457), (606, 457)]
 # the triangle in the experiment is 0.8 x the original: shrink it about its centroid
 _cx, _cy = sum(p[0] for p in PLACES) / 3, sum(p[1] for p in PLACES) / 3
 PLACES = [(round(_cx + 0.8 * (x - _cx)), round(_cy + 0.8 * (y - _cy))) for x, y in PLACES]
-FRAC_PX = 175
+FRAC_PX = 110  # v9: smaller so that the rings do not overlap (175 before)
 
 
 def frac(i):
     return Image.open(os.path.join(HERE, 'fractals', '%d.png' % i)).convert('RGBA')
 
 
-def mini_flag(fractal_imgs, places, height):
+RING_R = round(0.46 * FRAC_PX)                # ring radius (main.js: 0.46 x the feature size)
+RING_W = 7
+RING_COLORS = {'gray': (70, 70, 70), 'white': (255, 255, 255), 'green': (127, 255, 0),
+               'red': (255, 0, 0), 'yellow': (255, 255, 0)}
+
+
+def mini_flag(fractal_imgs, places, height, ring=None):
     im = FLAG.copy()
+    if ring is not None:   # v9: an outline ring at each of the three places
+        d = ImageDraw.Draw(im)
+        for x, y in PLACES:
+            d.ellipse([x - RING_R, y - RING_R, x + RING_R, y + RING_R], outline=RING_COLORS[ring], width=RING_W)
     for fractal_img, place in zip(fractal_imgs, places):
         f = fractal_img.resize((FRAC_PX, FRAC_PX), Image.LANCZOS)
         im.paste(f, (place[0] - FRAC_PX // 2, place[1] - FRAC_PX // 2), f)
@@ -154,42 +167,48 @@ def slide4():
     im = blank()
     d = ImageDraw.Draw(im)
     title_footer(d, 'Task')
-    center_lines(d, 72, [
-        'On each trial, you will see a flag with three images.',
-        'The top image appears first, then the two other images appear below it,',
-        'one after the other. All three images stay on until you respond.',
-        'After the third image appears, decide whether the flag belongs to',
-        'Unit F or Unit K: press \u2018F\u2019 for Unit F and \u2018K\u2019 for Unit K',
-        'within %d seconds. Feedback will tell you whether you were correct.' % TIME_RESP,
+    center_lines(d, 68, [
+        'On each trial, you will see a flag with three gray circles.',
+        'The top image appears first, then the lower-left image, then the lower-right image.',
+        'It does not appear in the first %d trials of screening and of each testing block.' % N_NO_THIRD_SCREEN if N_NO_THIRD_SCREEN == N_NO_THIRD_TEST else
+        'The lower-right image is not shown in the first %d screening / %d testing trials of a block.' % (N_NO_THIRD_SCREEN, N_NO_THIRD_TEST),
+        'When the circles turn WHITE, press \u2018F\u2019 for Unit F or \u2018K\u2019 for Unit K',
+        'within %g seconds. All images stay on until you respond.' % TIME_RESP,
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
-    hgt = 240
-    flags = [mini_flag([fr[0]], [PLACES[0]], hgt),
-             mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt),
-             mini_flag(fr, PLACES[:3], hgt)]
+    hgt = 230
+    flags = [mini_flag([fr[0]], [PLACES[0]], hgt, 'gray'),
+             mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt, 'gray'),
+             mini_flag(fr, PLACES[:3], hgt, 'white')]
     fw = flags[0].width
     gapx = 90
     nf = len(flags)
     x0 = (W - (nf * fw + (nf - 1) * gapx)) // 2
-    y0 = 262
+    y0 = 228
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        label = ['1st: top image', '2nd image', '3rd image'][k]
+        label = ['1st: top image', '2nd image', '3rd image: respond!'][k]
         lw = d.textlength(label, font=F_BODY_B)
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < nf - 1:
             arrow(d, x + fw + 18, x + fw + gapx - 14, y0 + hgt // 2)
-    # both hands: left index finger on F, right index finger on K, under the third flag
+    # feedback: the circles turn green / red / yellow
+    fb = [('green', 'Correct'), ('red', 'Incorrect'), ('yellow', 'Too late')]
+    fh = 120
+    fbf = [mini_flag(fr, PLACES[:3], fh, c) for c, _ in fb]
+    fx0 = 120
+    fy = 530
+    d.text((fx0, fy - 32), 'After your response, the circles show the result:', font=F_SMALL, fill=BLACK)
+    for k, (fl, (c, lab)) in enumerate(zip(fbf, fb)):
+        x = fx0 + k * (fl.width + 40)
+        im.paste(fl, (x, fy))
+        lw = d.textlength(lab, font=F_SMALL)
+        d.text((x + (fl.width - lw) / 2, fy + fh + 4), lab, font=F_SMALL, fill=BLACK)
+    # both hands: left index finger on F, right index finger on K
     hands = two_hands()
-    hx = W - 150 - hands.width
-    im.paste(hands, (hx, 566))
-    notes = ['All images stay on until you respond.',
-             'Respond within %d s after the third image.' % TIME_RESP,
-             'Images of the same kind always appear',
-             'at the same place within a block.']
-    for i, line in enumerate(notes):
-        d.text((150, 566 + 23 * i), line, font=F_SMALL, fill=BLACK)
+    hx = W - 130 - hands.width
+    im.paste(hands, (hx, 560))
     return im
 
 
@@ -201,22 +220,22 @@ def slide_learn():
     center_lines(d, 72, [
         'At the start of each block, you will NOT know which flags belong to',
         'Unit F or Unit K. Everyone starts by guessing \u2014 this is expected.',
-        'After each choice, the feedback tells you whether you were correct.',
-        'The same flags come back many times, so use the feedback to work out',
+        'After each choice, the circles tell you whether you were correct.',
+        'The same flags come back many times, so use this feedback to work out',
         'which images go with each unit. For example:',
     ], F_BODY)
     fr = [frac(2), frac(4), frac(6)]
     hgt = 200
-    fl = mini_flag(fr, PLACES[:3], hgt)
-    fw = fl.width
+    fls = [mini_flag(fr, PLACES[:3], hgt, 'red'), mini_flag(fr, PLACES[:3], hgt, 'green')]
+    fw = fls[0].width
     gapx = 170
     x0 = (W - (2 * fw + gapx)) // 2
     y0 = 236
-    labels = [('Trial 1: you press F', 'Incorrect!', (190, 20, 20), 'So this flag belongs to Unit K.'),
-              ('Later, the same flag: you press K', 'Correct!', (0, 120, 0), 'You have learned it!')]
+    labels = [('Trial 1: you press F', 'Red circles: incorrect', (190, 20, 20), 'So this flag belongs to Unit K.'),
+              ('Later, the same flag: you press K', 'Green circles: correct', (0, 120, 0), 'You have learned it!')]
     for k, (l1, l2, col, l3) in enumerate(labels):
         x = x0 + k * (fw + gapx)
-        im.paste(fl, (x, y0))
+        im.paste(fls[k], (x, y0))
         cx = x + fw / 2
         for j, (txt, f, c) in enumerate(((l1, F_SMALL, BLACK), (l2, F_BODY_B, col), (l3, F_SMALL, BLACK))):
             tw = d.textlength(txt, font=f)
@@ -260,22 +279,19 @@ def slide7():
     d = ImageDraw.Draw(im)
     title_footer(d, 'Procedure')
     bullets(d, 74, 150, [
-        (0, [('%d screening blocks.' % N_SCREEN_BLOCKS, True)]),
-        (1, [('You must pass %s screening blocks to continue to the testing phase.'
-              % ('both' if N_SCREEN_BLOCKS == 2 else 'all %d' % N_SCREEN_BLOCKS), False)]),
-        (1, [('To pass the first block, make %d correct choices in a row within %d trials; to pass '
-              'the second block, make %d correct choices in a row within %d trials. As soon as you do, '
-              'the block ends immediately.'
-              % (N_COMBO[0], N_SCREEN_MAX[0], N_COMBO[1], N_SCREEN_MAX[1]), False)]),
+        (0, [('1 screening block.', True)]),
+        (1, [('You must pass the screening block to continue to the testing phase.', False)]),
+        (1, [('To pass it, make %d correct choices in a row within %d trials. As soon as you do, '
+              'the block ends immediately.' % (N_COMBO[0], N_SCREEN_MAX[0]), False)]),
         (1, [('If you do not do so within this limit, your participation '
               'will end, and you will not continue to the remaining parts of the study.', False)]),
         (-1, []),
         (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
         (-1, []),
-        (0, [('Image timing: ', True), ('In every block, the top image appears first, and the two lower images then follow '
-              'one after the other (lower left, then lower right). All images stay on until you respond. Keep your '
-              'attention on the flag until the last image appears.', False)]),
+        (0, [('Image timing: ', True), ('In every block, the top image appears first, then the lower-left image, then the '
+              'lower-right image (not shown in the first %d screening trials or the first %d trials of each testing block). '
+              'All images stay on until you respond. Respond when the gray circles turn white.' % (N_NO_THIRD_SCREEN, N_NO_THIRD_TEST), False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
@@ -289,10 +305,9 @@ def slide8():
     d = ImageDraw.Draw(im)
     title_footer(d, 'Payment')
     y = bullets(d, 74, 108, [
-        (0, [('%d screening blocks' % N_SCREEN_BLOCKS, True)]),
-        (1, [('If you do not pass the screening phase, you will receive $%.2f in total if the study ends in '
-              'the first block, or $%.2f if it ends in the second block.' % FAIL_PAY, False)]),
-        (1, [('These amounts meet Prolific\u2019s minimum hourly rate for the median time spent by '
+        (0, [('1 screening block', True)]),
+        (1, [('If you do not pass the screening block, you will receive $%.2f in total.' % FAIL_PAY[0], False)]),
+        (1, [('This amount meets Prolific\u2019s minimum hourly rate for the median time spent by '
               'participants who do not pass the screening phase.', False)]),
         (-1, []),
         (0, [('1 testing block' if N_TEST_BLOCKS == 1 else '%d testing blocks' % N_TEST_BLOCKS, True)]),
@@ -301,11 +316,11 @@ def slide8():
               'Chance performance is 50%.', False)]),
     ])
     y = center_lines(d, y + 2, [
-        'P ≤ 60%: $0',
-        '60% < P ≤ 70%: $0.5',
-        '70% < P ≤ 80%: $1',
-        '80% < P ≤ 90%: $1.5',
-        '90% < P: $2',
+        'P ≤ 55%: $0',
+        '55%% < P ≤ 60%%: $%.2f' % (0.5 * BONUS_SCALE),
+        '60%% < P ≤ 70%%: $%.2f' % (1 * BONUS_SCALE),
+        '70%% < P ≤ 80%%: $%.2f' % (1.5 * BONUS_SCALE),
+        '80%% < P: $%.2f' % (2 * BONUS_SCALE),
     ], F_BODY)
     bullets(d, 74, y + 18, [
         (1, [((('If you complete the testing block, you will receive $%d plus your testing bonus.' if N_TEST_BLOCKS == 1 else

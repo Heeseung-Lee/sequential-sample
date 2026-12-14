@@ -12,7 +12,7 @@ outcome and the shape checks were removed.
   A and B are each 75% predictive on their own, and C is 50%.
 - Places: the corners of an equilateral triangle whose centroid is
   the centre of the flag (marked by a fixation cross before `v6-stay-2s-nofix`; `show_fix`).
-- Trial: an empty flag (with a fixation cross before `v6-stay-2s-nofix`) appears for 0.25 s (precue; 0.5 s before v4). Then, on the
+- Trial: an empty flag (with a fixation cross before `v6-stay-2s-nofix`) appears for 0.3 s (precue; 0.25 s in v4–v8, 0.5 s before v4). Then, on the
   stimulus clock:
 
   | feature shown | place | testing `abc` | testing `acb` | on screen |
@@ -21,16 +21,30 @@ outcome and the shape checks were removed.
   | 2nd | bottom-left | b | c | from 0.5 s until the response |
   | 3rd | bottom-right | c | b | from 2 s until the response |
 
-  Onsets (s) of the 1st / 2nd / 3rd feature, the same in every block since `v8-seq-8row`
-  (as in v6): testing `onsets_test = [0, 0.5, 2]`; screening `onsets_screen = [[0, 0.5, 2], [0, 0.5, 2]]`.
+  Onsets (s) of the 1st / 2nd / 3rd feature (the same in every block in v8, as in v6; in v9
+  screening's 3rd onset is 1.2 s): testing `onsets_test = [0, 0.5, 2]`; screening `onsets_screen = [[0, 0.5, 1.2]]` (v9: one block, 3rd at 1.2 s so that the $1.00
+  screen-out pay meets $8/h; v8: `[[0, 0.5, 2], [0, 0.5, 2]]`).
 
   (v7 `v7-pair-third…`: 1st and 2nd together at 0 s, 3rd at 2 s in testing and 1 s in
   screening; `v7-…-scr1-learn`, never run: screening block 1 top alone, then both lower ones
   at 1 s. v5 and before: the 2nd and 3rd features were shown for 0.5 s each, 0.5–1 s and 2–2.5 s.)
-  F/K is accepted from the onset of the third feature for 2 s (`time_resp`; 3 s in v5), and a
+  F/K is accepted from the onset of the third feature for 1.2 s (`time_resp`, since v9 `v9-scr1-2x20-resp12`; 2 s in v6–v8, 3 s in v5), and a
   response ends the trial. Feedback (0.75 s since `v6-stay-2s-nofix-fb075`; 1.25 s in v4–v6; 1.5 s before v4) shows the three features together at their
   places with Correct!/Incorrect!. A response with RT ≤ 0.1 s adds a 2 s warning ("Too fast!"). The summary screen after every block shows the block accuracy (% correct, n/N trials).
-- **Testing** (v8, `EXP_VERSION = 'v8-seq-10-6row'`; v7 `'v7-pair-third…'`; v6 `'v6-stay-2s…'`; v5 `'v5-1block-40ep'` had the same design with brief 2nd/3rd features and a 3 s window): **one block of 320 trials** (40 epochs of
+- **Rings and feedback (v9)**: an outline ring (dark gray, `RING_GRAY`) marks each of the three places
+  from the precue on; the rings turn **white when the response window opens** (the go signal, at the
+  3rd onset). In feedback the rings turn green / red / yellow (correct / wrong / miss,
+  `RING_FEED_COLORS`); only a miss also gets text ("Late! Press F or K faster!", below the flag) and only the features that were shown come back. In the **first 8 screening trials
+  and the first 32 trials (4 epochs) of each testing block** (`N_NO_THIRD_SCREEN`, `N_NO_THIRD_TEST`) the 3rd feature is not shown; the
+  window still opens at its onset. `show_third` (0/1) is logged per trial.
+- **Testing, v9** (`EXP_VERSION = 'v9-scr1-2x20-resp12'`): **2 blocks of 160 trials** (20 epochs,
+  `NSTMREP_TEST = 20`, `nblocks = 2`), each with new fractals, **abc in one block and acb in the
+  other (within participants)**. Block 1's order is DataPipe's alternating condition drawn when
+  testing starts (`ASSIGN_ORDER_AT_TESTING`, condition 1 = acb), block 2 the other; `test_orders`
+  logs both. The per-block bonus is the table below × 0.5 (`TEST_BONUS_SCALE`), so the total bonus
+  stays $0–2, with cuts lowered to **55 / 60 / 70 / 80%** (`TEST_BONUS_CUTS`; $0.25 / 0.50 / 0.75 /
+  1.00 per block), because the first 32 trials without the 3rd feature cap a block at 95%.
+- **Testing, v5–v8** (v8 `'v8-seq-10-6row…'`; v7 `'v7-pair-third…'`; v6 `'v6-stay-2s…'`; v5 `'v5-1block-40ep'` had the same design with brief 2nd/3rd features and a 3 s window): **one block of 320 trials** (40 epochs of
   the 8 stimuli, `NSTMREP_TEST`), order `abc` or `acb` **between participants**
   (`nblocks = 1`; DataPipe condition 0 = abc, 1 = acb, alternating; `?first=` overrides).
   Up to v3 it was 2 blocks × 144 trials (18 epochs), one abc and one acb within participants:
@@ -39,8 +53,9 @@ outcome and the shape checks were removed.
   `nblocks = 2` restores the within design (the rest of this item describes it).
 - **Testing bonus** (v5, by block accuracy P; no penalty): P ≤ 60%: $0; 60% < P ≤ 70%: +$0.50;
   70% < P ≤ 80%: +$1; 80% < P ≤ 90%: +$1.50; 90% < P: +$2. Completers get $10 + bonus
-  ($10–12). Screened-out participants get a flat $1.00 (stopped in block 1) or $1.30 (block 2) since
-  `v7-pair-third-pay` (`fail_payment_by_block`; $1.00 / $1.50 in v6-fb075 to v7, $0.50 / $1.00 before).
+  ($10–12). Screened-out participants get a flat $1.00 in v9 (one screening block; v8 block-1 screen-outs
+  took a median 8.2 min; with the 1.2 s window and the 3rd screening onset at 1.2 s the projected
+  median is 7.4 min, so $8.15/h). From `v7-pair-third-pay` to v8: $1.00 (stopped in block 1) or $1.30 (block 2) (`fail_payment_by_block`; $1.00 / $1.50 in v6-fb075 to v7, $0.50 / $1.00 before).
   Before v5:
   −$0.50 / $0 / +$0.50 / +$1 at 55 / 60 / 75% per block. One block
   uses order a-b-c and the other a-c-b. The block order alternates across participants
@@ -48,7 +63,9 @@ outcome and the shape checks were removed.
 - **Places**: they follow the presentation order: 1st top, 2nd bottom-left, 3rd
   bottom-right. So in `abc` b is bottom-left and c bottom-right, and in `acb` the reverse.
   Each block uses a new set of fractals.
-- **Screening** (since v3, `EXP_VERSION = 'v3-2screen-9row-70-80'`; unchanged in v4): 2 blocks with the same timing and
+- **Screening**: since v9, **block 1 only** (type I, **16 correct in a row** within
+  60 trials; `npractice_blocks = 1`). In v8, block 1 alone passed about 70% of starters.
+  From v3 (`EXP_VERSION = 'v3-2screen-9row-70-80'`) to v8: 2 blocks with the same timing and
   places, each with new fractals:
   1. type I: one feature (random slot) decides; it is shown first (top, stays on);
   2. type V: one feature (random slot) 75% on its own, the other two 50%; the 75% feature
@@ -74,6 +91,7 @@ outcome and the shape checks were removed.
   ≈ 12.3 min per testing block; applied to the v3 completers, +0.6 min on average, so
   about 30–40 min. v5 (1 block × 320 trials at ≈ 4.4 s): testing ≈ 23.5 min; applied to the v3 completers,
   about 32 min in all (28–43 min).
+  v9 (screening block 1 only, 1.2 s window, 2 × 160 testing trials): about 25–35 min (instruction slide says so).
 
 ### Data columns (per trial)
 
