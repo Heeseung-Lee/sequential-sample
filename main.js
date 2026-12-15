@@ -111,10 +111,10 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1-b60';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10b-cue-scr2-25ep-pc1-fbtxt15-min04-ctr-fbcue';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
-const NSTMREP_TEST = 30;  // v10: 2 x 30 epochs = 2 x 240 trials (v9: 2 x 20)
+const NSTMREP_TEST = 25;  // v10b: 2 x 25 epochs = 2 x 200 trials (v10: 2 x 30; v9: 2 x 20)
 // per-block testing bonus = the accuracy table ($0 / 0.5 / 1 / 1.5 / 2) x TEST_BONUS_SCALE
 // (v9: 0.5 with 2 blocks, so the total bonus stays $0-2 as with v5-v8's single block), paid when
 // the block accuracy P is above TEST_BONUS_CUTS[i] (v10: 60 / 70 / 80 / 90%, as in v5-v8; v9: 55 / 60 /
@@ -130,6 +130,9 @@ const TEST_BONUS_STEPS = [0.5, 1, 1.5, 2];
 // (as the mid-gray background). During feedback all three rings turn green / red / yellow for
 // correct / wrong / miss. Screening has no cue rings (precue and stimulus without rings); its
 // feedback uses the rings as in testing.
+const FEED_TXT_Y = 0.035;  // feedback text: centre of the band between the top ring and the lower rings
+const FEED_TXT_H = 0.035;  // Correct! / Incorrect!
+const FEED_TXT_H_LATE = 0.028;  // Late! Press F or K faster! (one line, fits between the flag edges)
 const RING_FEED_COLORS = ['red', 'chartreuse', 'yellow', 'white'];  // by ifeed_color: wrong, correct, miss, neutral
 const RING_CUE_PRECUE = ['white', null, null];  // top, lower-left, lower-right (null: not drawn)
 const RING_CUE_STIM = ['white', 'white', null];
@@ -1224,7 +1227,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nCircles around the images then show your result: green = correct, red = incorrect, yellow = too late (with a message).\nIn the testing blocks, each trial starts with a WHITE circle at the top of the flag: look there.\nWhen the images appear, the lower-left circle also turns WHITE.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nIn the testing blocks, the white circles also turn that color.\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\nIn the testing blocks, each trial starts with a WHITE circle at the top of the flag: look there.\nWhen the images appear, the lower-left circle also turns WHITE.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1537,7 +1540,7 @@ async function experimentInit() {
   nCombo_master = nCombo_by_block[0];
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
-  time_precue = 0.5; // empty flag before the features (v10: 0.5 s; v9: 0.3 s; 0.25 s before v9)
+  time_precue = 1.0; // empty flag (testing: with the top cue ring) before the features (v10b: 1 s; v10: 0.5 s; v9: 0.3 s)
   // onsets (s) of the features shown 1st (top), 2nd (bottom-left) and 3rd (bottom-right):
   // one at a time, at 0, 0.5 and 2 s in testing and 0, 0.5 and 1.2 s in screening (v9; v8 = v6
   // timing, 0, 0.5 and 2 s everywhere;
@@ -1546,10 +1549,10 @@ async function experimentInit() {
   onsets_test = [0, 0, 0]; // v10: all three together (v6-v9: [0, 0.5, 2])
   // all three stay on until the response
   time_resp = 4; // response window, from the onset of the last feature (v10: = the features' onset; v9: 1.2 s, v8: 2 s)
-  time_feed = 1.0; // feedback after each response (v10: 1 s; v6-fb075-v9: 0.75 s; 1.25 s in v4-v6-nofix)
+  time_feed = 1.5; // feedback after each response (v10b: 1.5 s with Correct!/Incorrect! text, as in attention_cues and ResourceNormalization; v10: 1 s; v6-fb075-v9: 0.75 s)
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
-  rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
-  time_fast_warning = 2.0; // duration of that warning (a time penalty)
+  rt_too_fast = 0.4; // responses faster than this (s, from the features' onset) get a warning (v10b; 0.1 s before)
+  time_fast_warning = 3.0; // duration of that warning (a time penalty; v10b; 2 s before)
   // testing condition (order of the first testing block): URL, else DataPipe's
   // sequential condition, else random
   const _defer_order = (ASSIGN_ORDER_AT_TESTING && (URL_FIRST_ORDER === null) && (FORCE_FIRST_ORDER === null));
@@ -1648,7 +1651,7 @@ async function experimentInit() {
   // total paid when stopped in screening (flat, screening bonus not added): at least Prolific's
   // $8/h minimum for the median screen-out time (v9: $1.00 for the ~7.4 min projected from v8 block-1
   // screen-outs with the 1.2 s window and the 3rd screening onset at 1.2 s; v8: $1.00 / $1.30 for block 1 / 2, projected ~7.2 / ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
-  fail_payment_by_block = [1.1, 1.4]; // v10: projected screen-out ~7.5 min (block 1, $8.8/h) / ~10 min (block 2, $8.4/h) at ~2.5 s a trial (v9: [1.0])
+  fail_payment_by_block = [1.2, 1.7]; // v10b: projected screen-out ~8.7 min (block 1, $8.3/h) / ~12.1 min (block 2, $8.4/h) at ~3.55 s a trial (v10: [1.1, 1.4])
   fail_payment = fail_payment_by_block[0];
   screening_bonus_block = 0.5; // logged only (screening_bonus); not shown or paid since v7-pay
   screening_bonus = 0;
@@ -2066,7 +2069,7 @@ async function experimentInit() {
   fast_warning_txt = new visual.TextStim({
     win: psychoJS.window,
     name: 'fast_warning_txt',
-    text: 'Too fast!\n\nPlease take your time and respond carefully on every trial.',
+    text: 'Too fast!\n\nPlease do not perform the task carelessly.\nLook at the images and respond carefully on every trial.',
     font: 'Arial',
     units: undefined,
     pos: [0, 0], draggable: false, height: txt_feed_size,  wrapWidth: 1.3, ori: 0.0,
@@ -2955,9 +2958,9 @@ function init_blockRoutineBegin(snapshot) {
         instruct_block = "";
     }
     if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. The circles around the images then turn green if you were correct, red if you were incorrect, and yellow if you were too late.";
+        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. A message then appears in the middle of the flag: Correct! (green), Incorrect! (red) or Late! (yellow)." + ((itraining === 1) ? "" : " The white circles also turn green, red or yellow, respectively.") + "";
     } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. The circles around the images then turn green if you were correct, red if you were incorrect, and yellow if you were too late.";
+        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. A message then appears in the middle of the flag: Correct! (green), Incorrect! (red) or Late! (yellow)." + ((itraining === 1) ? "" : " The white circles also turn green, red or yellow, respectively.") + "";
     }
     if ((itraining === 0)) {
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
@@ -3672,7 +3675,7 @@ function feedbackRoutineBegin(snapshot) {
       }
       // too fast (RT from the onset of the third feature): the feedback above is shown
       // as usual, then a warning screen
-      fastwarning = (((iresp !== NaNVal) && (key_resp.rt <= rt_too_fast)) ? 1 : 0);
+      fastwarning = (((iresp !== NaNVal) && (key_resp.rt < rt_too_fast)) ? 1 : 0);
       ncorrect += ifeed;
       ntrial_scored += 1;
       // late responses count as wrong and also break the run
@@ -3696,7 +3699,7 @@ function feedbackRoutineBegin(snapshot) {
       }
       
       Flag_feed.setImage(iflag_loc);
-      // v9: the rings carry the feedback (RING_FEED_COLORS); a miss also gets the "Late!" text
+      // v10b: text feedback; in testing the cue rings that were on also turn this color
       itxt_feed_ring = RING_FEED_COLORS[ifeed_color];
       // the three features are shown again, each at its place of this block
       [image_A_feed, image_B_feed, image_C_feed].forEach(function (img, j) {
@@ -3718,12 +3721,17 @@ function feedbackRoutineBegin(snapshot) {
       [image_A_feed, image_B_feed, image_C_feed].forEach(function (img) {
           feedbackComponents.push(img);
       });
-      // v9: text only for a miss ("Late!"), below the rings; correct / wrong: rings only
+      // v10b: text for every outcome (Correct! / Incorrect! / Late! Press F or K faster!), in the
+      // ring color, at the middle of the flag: in the free band between the top ring (lower edge
+      // ~0.07) and the lower rings (upper edges ~0.0), so it touches no feature or ring
+      txt_feed.setPos([0, FEED_TXT_Y]);
       if ((iresp === NaNVal)) {
-          txt_feed.setPos([0, (- 0.36)]);  // below the flag's lower edge (off the flag)
           txt_feed.setText("Late! Press F or K faster!");
-          feedbackComponents.push(txt_feed);
+          txt_feed.setHeight(FEED_TXT_H_LATE);
+      } else {
+          txt_feed.setHeight(FEED_TXT_H);
       }
+      feedbackComponents.push(txt_feed);
       feedbackComponents.push(text_trialinfo_3);
       
       for (const thisComponent of feedbackComponents)
@@ -3783,7 +3791,13 @@ function feedbackRoutineEachFrame() {
       });
       
       if (frameN === 0) {
-        _ringsOnTop(itxt_feed_ring);  // all three rings; above the flag and features added this frame
+        // v10b: only the rings that were on in the stimulus (testing: top + lower-left) take the
+        // feedback color; the lower-right ring stays off. Screening has no cue rings, so none here.
+        if ((itraining === 0)) {
+          _ringsOnTop(RING_CUE_STIM.map(function (c) { return ((c === null) ? null : itxt_feed_ring); }));
+        } else {
+          _ringsOff();
+        }
       }
       
       // *txt_feed* updates (v9: misses only, see feedbackComponents)

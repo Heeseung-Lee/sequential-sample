@@ -8,7 +8,29 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10** (`EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1-b60'`). It replaces the
+- **Current version, v10b** (`EXP_VERSION = 'v10b-cue-scr2-25ep-pc1-fbtxt15-min04-ctr-fbcue'`).
+  The first v10 completers stayed at chance (about 54%) with fast responses (median RT about 0.7 s,
+  16% of testing RTs under 0.4 s). v10b keeps the v10 design below (features together, ring cue in
+  testing, 2-block screening) and changes:
+  - **Precue:** 1 s (`time_precue = 1.0`), top ring white in testing as before.
+  - **Feedback:** 1.5 s (`time_feed = 1.5`). A text message in the ring color appears in the
+    **middle of the flag**, between the top ring and the lower rings (`FEED_TXT_Y = 0.035`, height
+    `FEED_TXT_H = 0.035`; the miss line uses `FEED_TXT_H_LATE = 0.028`): Correct! (green),
+    Incorrect! (red) or Late! Press F or K faster! (yellow).
+  - **Feedback rings:** only the rings that were on in the stimulus change color. In testing the
+    top and bottom-left rings turn green / red / yellow; the bottom-right ring stays off. Screening
+    has no cue rings, so its feedback is text only.
+  - **Too fast:** a response faster than 0.4 s (`rt_too_fast`) is followed by a 3 s warning
+    (`time_fast_warning`) not to perform the task carelessly.
+  - **Testing:** 2 blocks × 200 trials (25 epochs, `NSTMREP_TEST = 25`). Bonus cuts 60 / 70 / 80 / 90%
+    ($0.25 / 0.50 / 0.75 / 1.00 per block).
+  - **Pay:** screen-outs get **$1.20** (block 1) or **$1.70** (block 2) (`fail_payment_by_block`).
+    Completers get $10 + bonus and take about 35 min (the slides say about 35 min).
+  - **Slides:** slide 4 shows the message in the middle of the flag and the testing circles
+    changing color. Slide 5 shows the text feedback. The small slide flags use the main.js
+    proportions.
+
+- **v10** (`EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1-b60'`). It replaces the
   sequential timing described below, which is kept for v9 and earlier:
   - **Features:** all three appear **together** at the stimulus onset (`onsets_test = [0, 0, 0]`,
     `onsets_screen = [[0, 0, 0], [0, 0, 0]]`) and stay on until the response. The 3rd feature is no
