@@ -8,7 +8,7 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10** (`EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1'`). It replaces the
+- **Current version, v10** (`EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1-b60'`). It replaces the
   sequential timing described below, which is kept for v9 and earlier:
   - **Features:** all three appear **together** at the stimulus onset (`onsets_test = [0, 0, 0]`,
     `onsets_screen = [[0, 0, 0], [0, 0, 0]]`) and stay on until the response. The 3rd feature is no
@@ -30,7 +30,7 @@ outcome and the shape checks were removed.
       `fail_payment_by_block = [1.1, 1.4]`.
     - Projected screen-out times are about 7.5 and 10 min (about $8.8/h and $8.4/h).
   - **Testing:** **2 blocks × 240 trials** (30 epochs, `NSTMREP_TEST = 30`). abc in one block and acb
-    in the other, as in v9. Bonus cuts are 55 / 60 / 70 / 80% ($0.25–1.00 per block).
+    in the other, as in v9. Bonus cuts are back to **60 / 70 / 80 / 90%** ($0.25 / 0.50 / 0.75 / 1.00 per block).
     Completers get $10 + bonus and take about 30 min (the slides say about 30 min).
 
 - Category structure in testing: type III over features A, B, C (`type3_AB`).

@@ -104,16 +104,16 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1-b60';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
 const NSTMREP_TEST = 30;  // v10: 2 x 30 epochs = 2 x 240 trials (v9: 2 x 20)
 // per-block testing bonus = the accuracy table ($0 / 0.5 / 1 / 1.5 / 2) x TEST_BONUS_SCALE
 // (v9: 0.5 with 2 blocks, so the total bonus stays $0-2 as with v5-v8's single block), paid when
-// the block accuracy P is above TEST_BONUS_CUTS[i] (v9: 55 / 60 / 70 / 80%, lowered from
-// v5-v8's 60 / 70 / 80 / 90% because the first 32 trials without the 3rd feature cap a block at 95%)
+// the block accuracy P is above TEST_BONUS_CUTS[i] (v10: 60 / 70 / 80 / 90%, as in v5-v8; v9: 55 / 60 /
+// 70 / 80%, lowered because its first 32 trials without the 3rd feature capped a block at 95%)
 const TEST_BONUS_SCALE = 0.5;
-const TEST_BONUS_CUTS = [0.55, 0.6, 0.7, 0.8];
+const TEST_BONUS_CUTS = [0.6, 0.7, 0.8, 0.9];
 const TEST_BONUS_STEPS = [0.5, 1, 1.5, 2];
 // v10: the three features appear together (v9 and before: one at a time, and in v9 the 3rd was
 // hidden in the first 8 screening / 32 testing trials of a block). Outline rings at the three

@@ -316,11 +316,11 @@ def slide8():
               'Chance performance is 50%.', False)]),
     ])
     y = center_lines(d, y + 2, [
-        'P ≤ 55%: $0',
-        '55%% < P ≤ 60%%: $%.2f' % (0.5 * BONUS_SCALE),
-        '60%% < P ≤ 70%%: $%.2f' % (1 * BONUS_SCALE),
-        '70%% < P ≤ 80%%: $%.2f' % (1.5 * BONUS_SCALE),
-        '80%% < P: $%.2f' % (2 * BONUS_SCALE),
+        'P ≤ 60%: $0',
+        '60%% < P ≤ 70%%: $%.2f' % (0.5 * BONUS_SCALE),
+        '70%% < P ≤ 80%%: $%.2f' % (1 * BONUS_SCALE),
+        '80%% < P ≤ 90%%: $%.2f' % (1.5 * BONUS_SCALE),
+        '90%% < P: $%.2f' % (2 * BONUS_SCALE),
     ], F_BODY)
     bullets(d, 74, y + 18, [
         (1, [((('If you complete the testing block, you will receive $%d plus your testing bonus.' if N_TEST_BLOCKS == 1 else
