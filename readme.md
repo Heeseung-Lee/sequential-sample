@@ -8,6 +8,31 @@ outcome and the shape checks were removed.
 
 ## Design
 
+- **Current version, v10** (`EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1'`). It replaces the
+  sequential timing described below, which is kept for v9 and earlier:
+  - **Features:** all three appear **together** at the stimulus onset (`onsets_test = [0, 0, 0]`,
+    `onsets_screen = [[0, 0, 0], [0, 0, 0]]`) and stay on until the response. The 3rd feature is no
+    longer hidden early in a block.
+  - **Places:** 1st feature of the block's order at the top, 2nd at the bottom-left, 3rd at the
+    bottom-right, as before. So `abc` puts b at the bottom-left and `acb` puts c there.
+  - **Cue rings, testing only.** In the precue (0.5 s, `time_precue`) only the **top** ring is white.
+    From the onset until the response the **top and bottom-left** rings are white
+    (`RING_CUE_PRECUE`, `RING_CUE_STIM`). The bottom-right ring is not drawn, so it looks like the
+    background. Screening has no cue rings.
+  - **Response:** F/K is accepted from the onset for **4 s** (`time_resp`).
+  - **Feedback:** 1 s (`time_feed`). **All three** rings turn green / red / yellow for correct /
+    wrong / miss, in screening and in testing. A miss also shows "Late! Press F or K faster!".
+  - **Screening:** 2 blocks with new fractals.
+    1. Type I, **10 correct in a row within 70 trials**. A screen-out here is paid **$1.10**.
+    2. Type IV (`type4`, exception-spaced order), **7 correct in a row within 100 trials**. A
+       screen-out here is paid **$1.40**.
+    - Settings: `npractice_blocks = 2`, `nscreen_train = [70, 100]`, `nCombo_by_block = [10, 7]`,
+      `fail_payment_by_block = [1.1, 1.4]`.
+    - Projected screen-out times are about 7.5 and 10 min (about $8.8/h and $8.4/h).
+  - **Testing:** **2 blocks × 240 trials** (30 epochs, `NSTMREP_TEST = 30`). abc in one block and acb
+    in the other, as in v9. Bonus cuts are 55 / 60 / 70 / 80% ($0.25–1.00 per block).
+    Completers get $10 + bonus and take about 30 min (the slides say about 30 min).
+
 - Category structure in testing: type III over features A, B, C (`type3_AB`).
   A and B are each 75% predictive on their own, and C is 50%.
 - Places: the corners of an equilateral triangle whose centroid is

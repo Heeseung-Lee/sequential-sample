@@ -2,7 +2,7 @@
 
 No shape checks in this variant, so there are 9 slides:
   1-3  copied unchanged from ../attention_cues/images/instruction (001-003)
-  4    task (top image, then lower-left, then lower-right, one at a time; all stay on) drawn here
+  4    task (top circle white, then all three images at once with top + lower-left circles white) drawn here
   5    how to learn (guess first, learn from feedback; worked example) drawn here
   6    finger placement (F and K only)         attention_cues 006 with E/O removed
   7    procedure                               drawn here
@@ -26,18 +26,16 @@ FONT = '/System/Library/Fonts/Helvetica.ttc'
 
 # study numbers shown on the slides (keep in step with main.js)
 N_TEST_BLOCKS = 2
-N_TEST_TRIALS = 160  # per block (v9: 2 x 20 epochs; v5-v8: 1 x 320)
+N_TEST_TRIALS = 240  # per block (v10: 2 x 30 epochs; v9: 2 x 20; v5-v8: 1 x 320)
 BONUS_SCALE = 0.5  # per-block bonus = table x BONUS_SCALE (main.js TEST_BONUS_SCALE)
-N_SCREEN_BLOCKS = 1
-N_COMBO = (16,)  # correct in a row that pass the screening block (v9; v8: 10, 6)
-N_SCREEN_MAX = (60,)  # trial cap of the screening block (v8: 60, 80)
-TIME_RESP = 1.2
-DURATION_MIN = '25\u201335'
+N_SCREEN_BLOCKS = 2
+N_COMBO = (10, 7)  # correct in a row that pass screening block 1 / 2 (v10; v9: 16; v8: 10, 6)
+N_SCREEN_MAX = (70, 100)  # trial caps (v10; v9: 60; v8: 60, 80)
+TIME_RESP = 4  # v10: from the images' onset (all three together)
+DURATION_MIN = '30'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
-N_NO_THIRD_SCREEN = 8  # main.js: no 3rd image in the first 8 screening trials
-N_NO_THIRD_TEST = 32  # ... and in the first 32 trials (4 epochs) of each testing block
-FAIL_PAY = (1.0,)  # total paid when stopped in screening (v8: 1.0, 1.3)
+FAIL_PAY = (1.1, 1.4)  # total paid when stopped in screening block 1 / 2 (v10; v9: 1.0)
 
 
 def font(size, bold=False):
@@ -124,11 +122,15 @@ RING_COLORS = {'gray': (70, 70, 70), 'white': (255, 255, 255), 'green': (127, 25
 
 
 def mini_flag(fractal_imgs, places, height, ring=None):
+    """ring: one color for the three rings, or one per place (top, lower-left, lower-right;
+    None = not drawn)"""
     im = FLAG.copy()
-    if ring is not None:   # v9: an outline ring at each of the three places
+    if ring is not None:   # an outline ring at each of the three places
         d = ImageDraw.Draw(im)
-        for x, y in PLACES:
-            d.ellipse([x - RING_R, y - RING_R, x + RING_R, y + RING_R], outline=RING_COLORS[ring], width=RING_W)
+        cols = ring if isinstance(ring, (list, tuple)) else [ring] * 3
+        for (x, y), c in zip(PLACES, cols):
+            if c is not None:
+                d.ellipse([x - RING_R, y - RING_R, x + RING_R, y + RING_R], outline=RING_COLORS[c], width=RING_W)
     for fractal_img, place in zip(fractal_imgs, places):
         f = fractal_img.resize((FRAC_PX, FRAC_PX), Image.LANCZOS)
         im.paste(f, (place[0] - FRAC_PX // 2, place[1] - FRAC_PX // 2), f)
@@ -168,18 +170,15 @@ def slide4():
     d = ImageDraw.Draw(im)
     title_footer(d, 'Task')
     center_lines(d, 68, [
-        'On each trial, you will see a flag with three gray circles.',
-        'The top image appears first, then the lower-left image, then the lower-right image.',
-        'It does not appear in the first %d trials of screening and of each testing block.' % N_NO_THIRD_SCREEN if N_NO_THIRD_SCREEN == N_NO_THIRD_TEST else
-        'The lower-right image is not shown in the first %d screening / %d testing trials of a block.' % (N_NO_THIRD_SCREEN, N_NO_THIRD_TEST),
-        'When the circles turn WHITE, press \u2018F\u2019 for Unit F or \u2018K\u2019 for Unit K',
-        'within %g seconds. All images stay on until you respond.' % TIME_RESP,
+        'All three images of a flag appear at once and stay on until you respond.',
+        'Press \u2018F\u2019 for Unit F or \u2018K\u2019 for Unit K within %g seconds of their onset.' % TIME_RESP,
+        'In the testing blocks, each trial starts with a WHITE circle at the top: look there.',
+        'When the images appear, the lower-left circle also turns WHITE.',
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
     hgt = 230
-    flags = [mini_flag([fr[0]], [PLACES[0]], hgt, 'gray'),
-             mini_flag([fr[0], fr[1]], [PLACES[0], PLACES[1]], hgt, 'gray'),
-             mini_flag(fr, PLACES[:3], hgt, 'white')]
+    flags = [mini_flag([], [], hgt, ('white', None, None)),
+             mini_flag(fr, PLACES[:3], hgt, ('white', 'white', None))]
     fw = flags[0].width
     gapx = 90
     nf = len(flags)
@@ -188,7 +187,7 @@ def slide4():
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        label = ['1st: top image', '2nd image', '3rd image: respond!'][k]
+        label = ['Testing: look at the top', 'Images: respond!'][k]
         lw = d.textlength(label, font=F_BODY_B)
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < nf - 1:
@@ -279,19 +278,19 @@ def slide7():
     d = ImageDraw.Draw(im)
     title_footer(d, 'Procedure')
     bullets(d, 74, 150, [
-        (0, [('1 screening block.', True)]),
-        (1, [('You must pass the screening block to continue to the testing phase.', False)]),
-        (1, [('To pass it, make %d correct choices in a row within %d trials. As soon as you do, '
-              'the block ends immediately.' % (N_COMBO[0], N_SCREEN_MAX[0]), False)]),
+        (0, [('%d screening blocks.' % N_SCREEN_BLOCKS, True)]),
+        (1, [('You must pass both screening blocks to continue to the testing phase.', False)]),
+        (1, [('To pass block 1, make %d correct choices in a row within %d trials; to pass block 2, '
+              '%d in a row within %d trials. As soon as you do, the block ends immediately.'
+              % (N_COMBO[0], N_SCREEN_MAX[0], N_COMBO[1], N_SCREEN_MAX[1]), False)]),
         (1, [('If you do not do so within this limit, your participation '
               'will end, and you will not continue to the remaining parts of the study.', False)]),
         (-1, []),
         (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
         (-1, []),
-        (0, [('Image timing: ', True), ('In every block, the top image appears first, then the lower-left image, then the '
-              'lower-right image (not shown in the first %d screening trials or the first %d trials of each testing block). '
-              'All images stay on until you respond. Respond when the gray circles turn white.' % (N_NO_THIRD_SCREEN, N_NO_THIRD_TEST), False)]),
+        (0, [('Image timing: ', True), ('In every block, all three images appear at once and stay on until you respond. '
+              'Respond within %g seconds. In the testing blocks, each trial starts with a white circle at the top.' % TIME_RESP, False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
@@ -305,9 +304,10 @@ def slide8():
     d = ImageDraw.Draw(im)
     title_footer(d, 'Payment')
     y = bullets(d, 74, 108, [
-        (0, [('1 screening block', True)]),
-        (1, [('If you do not pass the screening block, you will receive $%.2f in total.' % FAIL_PAY[0], False)]),
-        (1, [('This amount meets Prolific\u2019s minimum hourly rate for the median time spent by '
+        (0, [('%d screening blocks' % N_SCREEN_BLOCKS, True)]),
+        (1, [('If you do not pass screening block 1, you will receive $%.2f in total; if you pass block 1 '
+              'but not block 2, $%.2f in total.' % FAIL_PAY, False)]),
+        (1, [('These amounts meet Prolific\u2019s minimum hourly rate for the median time spent by '
               'participants who do not pass the screening phase.', False)]),
         (-1, []),
         (0, [('1 testing block' if N_TEST_BLOCKS == 1 else '%d testing blocks' % N_TEST_BLOCKS, True)]),

@@ -104,10 +104,10 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v9-scr1-2x20-resp12';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10-simul-cue-resp4-scr2-30ep-pc05-fb1';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
-const NSTMREP_TEST = 20;
+const NSTMREP_TEST = 30;  // v10: 2 x 30 epochs = 2 x 240 trials (v9: 2 x 20)
 // per-block testing bonus = the accuracy table ($0 / 0.5 / 1 / 1.5 / 2) x TEST_BONUS_SCALE
 // (v9: 0.5 with 2 blocks, so the total bonus stays $0-2 as with v5-v8's single block), paid when
 // the block accuracy P is above TEST_BONUS_CUTS[i] (v9: 55 / 60 / 70 / 80%, lowered from
@@ -115,28 +115,29 @@ const NSTMREP_TEST = 20;
 const TEST_BONUS_SCALE = 0.5;
 const TEST_BONUS_CUTS = [0.55, 0.6, 0.7, 0.8];
 const TEST_BONUS_STEPS = [0.5, 1, 1.5, 2];
-// v9: the first N_NO_THIRD_SCREEN trials of the screening block and the first N_NO_THIRD_TEST trials
-// of each testing block show only the 1st and 2nd features; the 3rd appears after them (screening
-// from trial 9, testing from epoch 5 = trial 33). The response window still opens
-// at the 3rd onset (screening 1.2 s, testing 2 s), signalled by the rings turning white.
-const N_NO_THIRD_SCREEN = 8;
-const N_NO_THIRD_TEST = (4 * 8);  // 4 epochs of the 8 stimuli
-function _nNoThird() {
-  return ((itraining === 1) ? N_NO_THIRD_SCREEN : N_NO_THIRD_TEST);
-}
-// v9: an outline ring at each of the three places: dark gray from the precue on, white when the
-// response window opens, and during feedback (which has no text and shows only the features
-// that were shown) green / red / yellow for correct / wrong / miss.
-const RING_GRAY = [-0.45, -0.45, -0.45];  // dark gray (rgb, -1..1); the flag and background are mid gray
+// v10: the three features appear together (v9 and before: one at a time, and in v9 the 3rd was
+// hidden in the first 8 screening / 32 testing trials of a block). Outline rings at the three
+// places (top, lower-left, lower-right) carry the cue: in the precue only the top ring is white;
+// from the features' onset until the response the top and lower-left rings are white (the 1st and
+// 2nd features of the block's order: a + b in abc, a + c in acb); the lower-right ring is not drawn
+// (as the mid-gray background). During feedback all three rings turn green / red / yellow for
+// correct / wrong / miss. Screening has no cue rings (precue and stimulus without rings); its
+// feedback uses the rings as in testing.
 const RING_FEED_COLORS = ['red', 'chartreuse', 'yellow', 'white'];  // by ifeed_color: wrong, correct, miss, neutral
+const RING_CUE_PRECUE = ['white', null, null];  // top, lower-left, lower-right (null: not drawn)
+const RING_CUE_STIM = ['white', 'white', null];
 var rings = [];
-var show_third = true;
-// recolour the rings and put them back on top of the draw list (after a flag image was added)
-function _ringsOnTop(color) {
-  rings.forEach(function (r) { r.setLineColor(new util.Color(color)); r.setAutoDraw(false); r.setAutoDraw(true); });
-}
-function _ringsColor(color) {
-  rings.forEach(function (r) { r.setLineColor(new util.Color(color)); });
+// recolour the rings and put them back on top of the draw list (after a flag image was added);
+// colors: one color for all three, or one per ring (null: that ring is not drawn)
+function _ringsOnTop(colors) {
+  rings.forEach(function (r, j) {
+    const c = (Array.isArray(colors) ? colors[j] : colors);
+    r.setAutoDraw(false);
+    if ((c !== null)) {
+      r.setLineColor(new util.Color(c));
+      r.setAutoDraw(true);
+    }
+  });
 }
 function _ringsOff() {
   rings.forEach(function (r) { r.setAutoDraw(false); });
@@ -1216,7 +1217,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nThree gray circles mark the places of the images.\nThe top image appears first, then the lower-left image, then the lower-right image\n(in the first " + N_NO_THIRD_SCREEN.toString() + " trials of screening and the first " + N_NO_THIRD_TEST.toString() + " trials of each testing block,\nthe lower-right image does not appear).\nAll images stay on until you respond.\nRespond when the circles turn WHITE, within " + time_resp.toString() + " seconds.\nThe circles then show your result: green = correct, red = incorrect, yellow = too late (with a message).\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nCircles around the images then show your result: green = correct, red = incorrect, yellow = too late (with a message).\nIn the testing blocks, each trial starts with a WHITE circle at the top of the flag: look there.\nWhen the images appear, the lower-left circle also turns WHITE.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1513,32 +1514,32 @@ async function experimentInit() {
   nstm = 8;
   nstmrep = NSTMREP_TEST; // epochs of the 8 stimuli per testing block
   ntrials = (nstm * nstmrep);
-  npractice_blocks = 1; // screening: type I only (v9; v8: type I, then type V)
+  npractice_blocks = 2; // screening: type I, then type IV (v10; v9: type I only; v8: type I, then type V)
   // screening block iblock: up to nscreen_train[iblock - 1] trials with feedback, passed at once by
   // _nCombo() correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
-  nscreen_train = [60]; // trial cap per screening block (v8: [60, 80]) (block 1 was 70 before v6-cap60:
+  nscreen_train = [70, 100]; // trial cap per screening block (v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
   // in v5, 121 of 125 block-1 passers passed by 60 trials; block 2 passers: median 49)
   nscreen_test = 0;
   nscreen_test_pass = 13;
   ntrials_practice = (Math.max(...nscreen_train) + nscreen_test); // longest screening block
   nstmrep_practice = Math.ceil((ntrials_practice / nstm)); // 10 epochs; the block ends at the cap
-  nCombo_by_block = [16]; // (v9: 16 in a row; v8: [10, 6]) // consecutive correct answers that pass screening block 1 / 2
+  nCombo_by_block = [10, 7]; // (v10: 10 and 7 in a row; v9: 16; v8: [10, 6]) // consecutive correct answers that pass screening block 1 / 2
   // (v8-seq-10-6row; 8 in both in v8-seq-8row, 9 in both from v3 to v7)
   nCombo_master = nCombo_by_block[0];
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
-  time_precue = 0.3; // empty flag before the first feature (0.25 s before v9)
+  time_precue = 0.5; // empty flag before the features (v10: 0.5 s; v9: 0.3 s; 0.25 s before v9)
   // onsets (s) of the features shown 1st (top), 2nd (bottom-left) and 3rd (bottom-right):
   // one at a time, at 0, 0.5 and 2 s in testing and 0, 0.5 and 1.2 s in screening (v9; v8 = v6
   // timing, 0, 0.5 and 2 s everywhere;
   // v7-pair-third-pay-scr1-learn: screening [[0, 1, 1], [0, 0, 1]], testing [0, 0, 2])
-  onsets_screen = [[0, 0.5, 1.2]]; // v9: 3rd at 1.2 s in screening so that $1.00 meets $8/h (v8: 2 s)
-  onsets_test = [0, 0.5, 2];
+  onsets_screen = [[0, 0, 0], [0, 0, 0]]; // v10: all three together (v9: [[0, 0.5, 1.2]]; v8: [[0, 0.5, 2]])
+  onsets_test = [0, 0, 0]; // v10: all three together (v6-v9: [0, 0.5, 2])
   // all three stay on until the response
-  time_resp = 1.2; // response window, from the onset of the last feature (2 s before v9)
-  time_feed = 0.75; // feedback after each response (1.25 s in v4-v6-nofix)
+  time_resp = 4; // response window, from the onset of the last feature (v10: = the features' onset; v9: 1.2 s, v8: 2 s)
+  time_feed = 1.0; // feedback after each response (v10: 1 s; v6-fb075-v9: 0.75 s; 1.25 s in v4-v6-nofix)
   time_feed_test = 1.0; // screening test: neutral screen instead of feedback
   rt_too_fast = 0.1; // responses this fast (s, from the last feature's onset) get a warning
   time_fast_warning = 2.0; // duration of that warning (a time penalty)
@@ -1640,7 +1641,7 @@ async function experimentInit() {
   // total paid when stopped in screening (flat, screening bonus not added): at least Prolific's
   // $8/h minimum for the median screen-out time (v9: $1.00 for the ~7.4 min projected from v8 block-1
   // screen-outs with the 1.2 s window and the 3rd screening onset at 1.2 s; v8: $1.00 / $1.30 for block 1 / 2, projected ~7.2 / ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
-  fail_payment_by_block = [1.0]; // v9: one screening block (projected median screen-out 7.4 min -> $8.15/h)
+  fail_payment_by_block = [1.1, 1.4]; // v10: projected screen-out ~7.5 min (block 1, $8.8/h) / ~10 min (block 2, $8.4/h) at ~2.5 s a trial (v9: [1.0])
   fail_payment = fail_payment_by_block[0];
   screening_bonus_block = 0.5; // logged only (screening_bonus); not shown or paid since v7-pay
   screening_bonus = 0;
@@ -1900,13 +1901,13 @@ async function experimentInit() {
     depth: -7, 
     interpolate: true, 
   });
-  // v9 rings (see RING_GRAY), one per place, just around a feature
+  // rings (see RING_CUE_STIM), one per place, just around a feature
   rings = [pos_top, pos_left, pos_right].map(function (p, j) {
     return new visual.ShapeStim({
       win: psychoJS.window, name: ('ring_' + j.toString()),
       vertices: _circleVertices(96, (0.46 * size_Stim)),  // the visible fractal spans ~0.63 of size_Stim
       ori: 0.0, pos: p, draggable: false, anchor: 'center',
-      lineWidth: precue_width, lineColor: new util.Color(RING_GRAY),
+      lineWidth: precue_width, lineColor: new util.Color('white'),
       colorSpace: 'rgb', opacity: undefined, depth: -6, interpolate: true,
     });
   });
@@ -2888,10 +2889,8 @@ function init_blockRoutineBegin(snapshot) {
                 }
             } else {
                 if ((iblock === 2)) {
-                    // type V: one slot (idx_type, random) is 75% on its own and the
-                    // other two 50%; the 75% slot is shown first (top, stays on)
-                    idx_type = util.randint(0, 3);
-                    ians_block = [type5_A, type5_B, type5_C][idx_type];
+                    // type IV (v10; v8: type V): every slot 75% on its own; random places
+                    ians_block = type4;
                 }
             }
         }
@@ -2915,9 +2914,8 @@ function init_blockRoutineBegin(snapshot) {
         seq_slots = ROLE_SLOTS[seq_order].slice();
     } else {
         seq_slots = _perm3();
-        if (((iblock === 1) || (iblock === 2))) {
-            // the informative slot (type I) / the 75% slot (type V) is shown first, the
-            // other two in random order
+        if ((iblock === 1)) {
+            // the informative slot (type I) is at the top, the other two in random order
             seq_slots = [idx_type].concat(seq_slots.filter(function (j) { return (j !== idx_type); }));
         }
         seq_order = seq_slots.map(function (j) { return SLOT_NAMES[j]; }).join('');
@@ -2926,7 +2924,7 @@ function init_blockRoutineBegin(snapshot) {
     slot_pos[seq_slots[0]] = pos_top;
     slot_pos[seq_slots[1]] = pos_left;
     slot_pos[seq_slots[2]] = pos_right;
-    // screening block 2 (type V): exception-spaced trial order (see _screenOrder); block 1
+    // screening block 2 (type IV): exception-spaced trial order (see _screenOrder); block 1
     // and the testing blocks use the usual random order
     screen_seq = null;
     screen_exc = null;
@@ -2950,9 +2948,9 @@ function init_blockRoutineBegin(snapshot) {
         instruct_block = "";
     }
     if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \nThe top image of an emblem appears first, then the lower-left image, then the lower-right image (in the first " + _nNoThird().toString() + " trials of this block, the lower-right image does not appear); all images stay on until you respond. When the gray circles turn white, report the identity within " + time_resp.toString() + " seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. The circles then turn green if you were correct, red if you were incorrect, and yellow if you were too late.";
+        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. The circles around the images then turn green if you were correct, red if you were incorrect, and yellow if you were too late.";
     } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \nThe top image of an emblem appears first, then the lower-left image, then the lower-right image (in the first " + _nNoThird().toString() + " trials of this block, the lower-right image does not appear); all images stay on until you respond. When the gray circles turn white, report the identity within " + time_resp.toString() + " seconds by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. The circles then turn green if you were correct, red if you were incorrect, and yellow if you were too late.";
+        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. The circles around the images then turn green if you were correct, red if you were incorrect, and yellow if you were too late.";
     }
     if ((itraining === 0)) {
         txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
@@ -3175,8 +3173,6 @@ function precueRoutineBegin(snapshot) {
     fastwarning = 0;
     irepstm = (repstm_loop.thisRepN + 1);
     itime_precue = time_precue;
-    show_third = (ctrial > _nNoThird()); // v9: no 3rd feature in the first 8 (screening) / 32 (testing) trials of a block
-    psychoJS.experiment.addData('show_third', (show_third ? 1 : 0));
     isTest = ((itraining === 1) && (ctrial > intrain));
     text_blockcount = ((("Block = " + iblock.toString()) + "/") + inblocks.toString());
     text_trial = ((((text_blockcount + "\nTrial = ") + ctrial.toString()) + "/") + ((itraining === 1) ? intrain : intrials).toString());
@@ -3263,7 +3259,9 @@ function precueRoutineEachFrame() {
       Flag_precue.frameNStart = frameN;  // exact frame index
       
       Flag_precue.setAutoDraw(true);
-      _ringsOnTop(RING_GRAY);  // v9: gray rings from the precue on
+      if ((itraining === 0)) {
+        _ringsOnTop(RING_CUE_PRECUE);  // v10 testing: only the top ring (white) in the precue
+      }
     }
     
     
@@ -3478,16 +3476,8 @@ function stimulusRoutineEachFrame() {
       }
     });
     
-    if (frameN === 0) {
-      _ringsOnTop(RING_GRAY);  // above the empty flag added this frame
-    }
-    
-    // the three features: each stays on from its onset until the routine ends (v9: the 3rd only
-    // after the first _nNoThird() trials of the block)
+    // the three features: each stays on from its onset until the routine ends
     for (let k = 0; k < 3; k++) {
-      if ((k === 2) && !show_third) {
-        continue;
-      }
       const img = seq_images[k];
       const tOn = seq_onsets[k];
       const tOff = Infinity;
@@ -3504,6 +3494,11 @@ function stimulusRoutineEachFrame() {
         psychoJS.window.callOnFlip(function () { seq_onsets_drawn[k] = stimulusClock.getTime(); });
       }
     }
+    if (frameN === 0) {
+      if ((itraining === 0)) {
+        _ringsOnTop(RING_CUE_STIM);  // v10 testing: top + lower-left white; above the flag and features added this frame
+      }
+    }
     
     // *key_resp* updates: the response window opens with the third feature
     if (key_resp.status === PsychoJS.Status.NOT_STARTED && t >= (t_resp_on - frameTol)) {
@@ -3511,7 +3506,6 @@ function stimulusRoutineEachFrame() {
       key_resp.tStart = t;  // (not accounting for frame time here)
       key_resp.frameNStart = frameN;  // exact frame index
       
-      _ringsColor('white');  // v9: the go signal, drawn on the flip at which the window opens
       // keyboard checking is just starting
       psychoJS.window.callOnFlip(function() { key_resp.clock.reset(); });  // t=0 on next screen flip
       psychoJS.window.callOnFlip(function() { key_resp.start(); }); // start on screen flip
@@ -3697,8 +3691,7 @@ function feedbackRoutineBegin(snapshot) {
       Flag_feed.setImage(iflag_loc);
       // v9: the rings carry the feedback (RING_FEED_COLORS); a miss also gets the "Late!" text
       itxt_feed_ring = RING_FEED_COLORS[ifeed_color];
-      // the features shown are shown again together, each at its place of this block (v9: without
-      // the 3rd in the first _nNoThird() trials)
+      // the three features are shown again, each at its place of this block
       [image_A_feed, image_B_feed, image_C_feed].forEach(function (img, j) {
           img.setColor(new util.Color('white'));
           img.setPos([slot_pos[j][0], slot_pos[j][1]]);
@@ -3715,10 +3708,8 @@ function feedbackRoutineBegin(snapshot) {
       // keep track of which components have finished
       feedbackComponents = [];
       feedbackComponents.push(Flag_feed);
-      [image_A_feed, image_B_feed, image_C_feed].forEach(function (img, j) {
-          if (show_third || (j !== seq_slots[2])) {
-              feedbackComponents.push(img);
-          }
+      [image_A_feed, image_B_feed, image_C_feed].forEach(function (img) {
+          feedbackComponents.push(img);
       });
       // v9: text only for a miss ("Late!"), below the rings; correct / wrong: rings only
       if ((iresp === NaNVal)) {
@@ -3769,11 +3760,8 @@ function feedbackRoutineEachFrame() {
       }
       
       
-      if (frameN === 0) {
-        _ringsOnTop(itxt_feed_ring);  // above the flag added this frame
-      }
-      // *image_A/B/C_feed* updates: on for the whole feedback screen (the features shown)
-      [image_A_feed, image_B_feed, image_C_feed].filter(function (img, j) { return (show_third || (j !== seq_slots[2])); }).forEach(function (img) {
+      // *image_A/B/C_feed* updates: on for the whole feedback screen
+      [image_A_feed, image_B_feed, image_C_feed].forEach(function (img) {
         if (t >= 0.0 && img.status === PsychoJS.Status.NOT_STARTED) {
           img.tStart = t;
           img.frameNStart = frameN;
@@ -3786,6 +3774,10 @@ function feedbackRoutineEachFrame() {
           img.setAutoDraw(false);
         }
       });
+      
+      if (frameN === 0) {
+        _ringsOnTop(itxt_feed_ring);  // all three rings; above the flag and features added this frame
+      }
       
       // *txt_feed* updates (v9: misses only, see feedbackComponents)
       if ((feedbackComponents.indexOf(txt_feed) >= 0) && t >= 0.0 && txt_feed.status === PsychoJS.Status.NOT_STARTED) {
