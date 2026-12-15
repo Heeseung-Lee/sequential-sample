@@ -104,7 +104,7 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v10b-cue-scr2-25ep-pc1-fbtxt15-min04-ctr-fbcue';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10f-scrcue-top-tip-fracsets';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
 const NSTMREP_TEST = 25;  // v10b: 2 x 25 epochs = 2 x 200 trials (v10: 2 x 30; v9: 2 x 20)
@@ -129,6 +129,8 @@ const FEED_TXT_H_LATE = 0.028;  // Late! Press F or K faster! (one line, fits be
 const RING_FEED_COLORS = ['red', 'chartreuse', 'yellow', 'white'];  // by ifeed_color: wrong, correct, miss, neutral
 const RING_CUE_PRECUE = ['white', null, null];  // top, lower-left, lower-right (null: not drawn)
 const RING_CUE_STIM = ['white', 'white', null];
+const RING_CUE_SCREEN = ['white', null, null];  // v10c screening: top ring only, precue and stimulus
+function _cueRings() { return ((itraining === 0) ? RING_CUE_STIM : RING_CUE_SCREEN); }
 var rings = [];
 // recolour the rings and put them back on top of the draw list (after a flag image was added);
 // colors: one color for all three, or one per ring (null: that ring is not drawn)
@@ -596,6 +598,8 @@ var stimidx_prac;
 var n_fractal_images;
 var n_fractals;
 var fractal_exclude;
+var n_fractal_sets;
+var fractal_sets;
 var txt_feed_color;
 var txt_feed_size;
 var txt_block_instruction;
@@ -1220,7 +1224,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nIn the testing blocks, the white circles also turn that color.\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\nIn the testing blocks, each trial starts with a WHITE circle at the top of the flag: look there.\nWhen the images appear, the lower-left circle also turns WHITE.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nThe WHITE circles also turn that color.\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nEach trial starts with a WHITE circle at the top of the flag: look there.\nIn the testing blocks, the lower-left circle also turns WHITE when the images appear.\nThe places with WHITE circles hold more hints for the task.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1610,11 +1614,20 @@ async function experimentInit() {
   // 6 fractals per block
   n_fractals = (6 * nblock_total);
   n_fractal_images = 132; // images/fractals/1.png .. 132.png
-  // draw from all images except visually confusable ones
-  fractal_exclude = [29, 36, 56, 68];
-  stimidx = util.range(1, (n_fractal_images + 1)).filter(function (i) { return (fractal_exclude.indexOf(i) < 0); });
-  util.shuffle(stimidx);
-  stimidx = stimidx.slice(0, n_fractals);
+  // v10f: the fractals of code_Eyetracking (1..36) in FIXED sets of 6 (set k = 6k-5 .. 6k).
+  // Each block gets one whole set; which set goes to which block is random (4 of the 6 sets),
+  // and within the set the order is shuffled, so which fractals go to A / B / C is random
+  // (1st/2nd -> A, 3rd/4th -> B, 5th/6th -> C).
+  n_fractal_sets = 6;
+  fractal_sets = util.range(1, (n_fractal_sets + 1));
+  util.shuffle(fractal_sets);
+  fractal_sets = fractal_sets.slice(0, nblock_total);  // set number per block: testing blocks, then screening blocks
+  stimidx = [];
+  fractal_sets.forEach(function (k) {
+      const _set = util.range(((6 * (k - 1)) + 1), ((6 * k) + 1));
+      util.shuffle(_set);
+      stimidx = stimidx.concat(_set);
+  });
   // stimidx_test[i] / stimidx_prac[i]: the 6 fractals of testing / practice block i+1
   stimidx_test = [];
   for (let _i = 0; _i < nblocks; _i++) {
@@ -2202,6 +2215,7 @@ function init_expRoutineEnd(snapshot) {
     psychoJS.experiment.addData("screen_size", [window.screen.width, window.screen.height]);
     psychoJS.experiment.addData("window_size", [window.innerWidth, window.innerHeight]);
     psychoJS.experiment.addData("stimidx", stimidx);
+    psychoJS.experiment.addData("fractal_sets", fractal_sets);
     
     // the Routine "init_exp" was not non-slip safe, so reset the non-slip timer
     routineTimer.reset();
@@ -2938,33 +2952,17 @@ function init_blockRoutineBegin(snapshot) {
             screen_exc = _so.exc;
         }
     }
-    instruct_begin = "";
-    if ((iblock === 1)) {
-        if ((itraining === 1)) {
-            instruct_begin = ((npractice_blocks === 1) ? "The screening block begins.\n\n" : "Screening blocks begin.\n\n");
-        } else {
-            if ((itraining === 0)) {
-                instruct_begin = ((nblocks === 1) ? "The testing phase begins.\n\n" : "Testing blocks begin.\n\n");
-            }
-        }
-    } else {
-        instruct_block = "";
-    }
-    if (((iblock === 1) && (itraining === 1))) {
-        instruct_block = "Learn the association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. A message then appears in the middle of the flag: Correct! (green), Incorrect! (red) or Late! (yellow)." + ((itraining === 1) ? "" : " The white circles also turn green, red or yellow, respectively.") + "";
-    } else {
-        instruct_block = "Learn the NEW association of the emblems and their identity, either Unit F or Unit K, through trial and error: at first you will have to guess, then use the feedback after each choice to learn. \n" + ((itraining === 1) ? "All three images of an emblem appear at once and stay on until you respond." : "Each trial starts with a white circle at the top of the emblem; then all three images appear at once and the lower-left circle also turns white. The images stay on until you respond.") + " Report the identity within " + time_resp.toString() + " seconds of the images' onset by pressing the \u2018F\u2019 and \u2018K\u2019 keys, respectively. A message then appears in the middle of the flag: Correct! (green), Incorrect! (red) or Late! (yellow)." + ((itraining === 1) ? "" : " The white circles also turn green, red or yellow, respectively.") + "";
-    }
+    // v10c: short block-start messages; every block says the WHITE-circle places are the most helpful
+    instruct_block = (((iblock === 1) && (itraining === 1)) ? "Learn" : "NEW flags: learn") + " which unit (F or K) each flag belongs to. Guess at first, then use the feedback.\nRespond within " + time_resp.toString() + " seconds with the F or K key.\n\n" + ((itraining === 0) ? "TIP: The places with WHITE circles (top and lower-left) hold more hints for this task. Focus on them." : "TIP: The place with the WHITE circle (top) holds more hints for this task. Focus on it.");
     if ((itraining === 0)) {
-        txt_block = (((((((instruct_begin + "Testing block = ") + iblock.toString()) + "/") + nblocks.toString()) + "\n\n") + instruct_block) + "\n\nPress the space bar to start!");
+        txt_block = ((nblocks === 1) ? "Testing block" : ("Testing block " + iblock.toString() + "/" + nblocks.toString())) + " (" + ntrials.toString() + " trials)\n\n" + instruct_block;
         if ((iblock === 1)) {
-            // remind the testing-phase payment rules before the first testing block
-            txt_block = ((nblocks === 1) ? (instruct_begin + "The testing block has " + ntrials.toString() + " trials.\n\n" + instruct_block + "\n\nYour bonus for this block depends on your percentage of correct choices (P):\n" + _bonusTable() + "\nIf you complete this block, you will receive $" + base_payment.toString() + " plus your bonus.\n\nPress the space bar to start!") : (instruct_begin + "Testing block = 1/" + nblocks.toString() + "\n\n" + instruct_block + "\n\nEach testing block has " + ntrials.toString() + " trials. Your bonus for each testing block depends on your percentage of correct choices (P):\n" + _bonusTable() + "\nIf you complete all testing blocks, you will receive $" + base_payment.toString() + " plus your total bonus in testing blocks.\n\nPress the space bar to start!"));
+            // payment rules before the first testing block
+            txt_block += "\n\nBonus per block, by your percentage of correct choices (P):\n" + _bonusTable() + "\nComplete " + ((nblocks === 1) ? "the block" : "all blocks") + " to receive $" + base_payment.toString() + " plus your bonus.";
         }
+        txt_block += "\n\nPress the space bar to start!";
     } else {
-        if ((itraining === 1)) {
-            txt_block = (((((((instruct_begin + ((npractice_blocks === 1) ? "Screening block" : ("Screening block = " + iblock.toString() + "/" + npractice_blocks.toString()))) + "") + "") + "") + "\n\n") + instruct_block) + "\n\nAnswer " + _nCombo().toString() + " trials correctly in a row to complete this block. As soon as you do, the block ends immediately.\n" + ((nscreen_test > 0) ? ("If you cannot do so within " + intrain.toString() + " trials, you will take a test of " + nscreen_test.toString() + " trials without feedback, and you need at least " + nscreen_test_pass.toString() + " correct answers to complete the block.\nIf you do not pass the test, the study ends here") : ("If you cannot do so within " + intrain.toString() + " trials, the study ends here")) + " and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!");
-        }
+        txt_block = ((npractice_blocks === 1) ? "Screening block" : ("Screening block " + iblock.toString() + "/" + npractice_blocks.toString())) + "\n\n" + instruct_block + "\n\nAnswer " + _nCombo().toString() + " trials correctly in a row to finish this block. If you cannot within " + intrain.toString() + " trials, the study ends here and you will receive $" + _failPay().toFixed(2) + " in total.\n\nPress the space bar to start!";
     }
     color_A = precue_color[0];
     color_B = precue_color[0];
@@ -3262,9 +3260,7 @@ function precueRoutineEachFrame() {
       Flag_precue.frameNStart = frameN;  // exact frame index
       
       Flag_precue.setAutoDraw(true);
-      if ((itraining === 0)) {
-        _ringsOnTop(RING_CUE_PRECUE);  // v10 testing: only the top ring (white) in the precue
-      }
+      _ringsOnTop(RING_CUE_PRECUE);  // v10c: only the top ring (white) in the precue, screening and testing
     }
     
     
@@ -3498,9 +3494,7 @@ function stimulusRoutineEachFrame() {
       }
     }
     if (frameN === 0) {
-      if ((itraining === 0)) {
-        _ringsOnTop(RING_CUE_STIM);  // v10 testing: top + lower-left white; above the flag and features added this frame
-      }
+      _ringsOnTop(_cueRings());  // v10c: testing top + lower-left white, screening top only; above the flag and features added this frame
     }
     
     // *key_resp* updates: the response window opens with the third feature
@@ -3692,7 +3686,7 @@ function feedbackRoutineBegin(snapshot) {
       }
       
       Flag_feed.setImage(iflag_loc);
-      // v10b: text feedback; in testing the cue rings that were on also turn this color
+      // v10b/c: text feedback; the cue rings that were on also turn this color
       itxt_feed_ring = RING_FEED_COLORS[ifeed_color];
       // the three features are shown again, each at its place of this block
       [image_A_feed, image_B_feed, image_C_feed].forEach(function (img, j) {
@@ -3784,13 +3778,9 @@ function feedbackRoutineEachFrame() {
       });
       
       if (frameN === 0) {
-        // v10b: only the rings that were on in the stimulus (testing: top + lower-left) take the
-        // feedback color; the lower-right ring stays off. Screening has no cue rings, so none here.
-        if ((itraining === 0)) {
-          _ringsOnTop(RING_CUE_STIM.map(function (c) { return ((c === null) ? null : itxt_feed_ring); }));
-        } else {
-          _ringsOff();
-        }
+        // v10b/c: only the rings that were on in the stimulus take the feedback color
+        // (testing: top + lower-left; screening: top); the others stay off
+        _ringsOnTop(_cueRings().map(function (c) { return ((c === null) ? null : itxt_feed_ring); }));
       }
       
       // *txt_feed* updates (v9: misses only, see feedbackComponents)

@@ -2,7 +2,7 @@
 
 No shape checks in this variant, so there are 9 slides:
   1-3  copied unchanged from ../attention_cues/images/instruction (001-003)
-  4    task (top circle white, then all three images at once with top + lower-left circles white) drawn here
+  4    task (top circle white, then all three images at once; white circles: screening top, testing top + lower-left) drawn here
   5    how to learn (guess first, learn from feedback; worked example) drawn here
   6    finger placement (F and K only)         attention_cues 006 with E/O removed
   7    procedure                               drawn here
@@ -189,22 +189,24 @@ def slide4():
     center_lines(d, 68, [
         'All three images of a flag appear at once and stay on until you respond.',
         'Press \u2018F\u2019 for Unit F or \u2018K\u2019 for Unit K within %g seconds of their onset.' % TIME_RESP,
-        'In the testing blocks, each trial starts with a WHITE circle at the top: look there.',
-        'When the images appear, the lower-left circle also turns WHITE.',
+        'Each trial starts with a WHITE circle at the top: look there.',
+        'In the testing blocks, the lower-left circle also turns WHITE with the images.',
     ], F_BODY)
+    center_text(d, 68 + 4 * 29, 'The places with WHITE circles hold more hints for the task.', F_BODY_B)
     fr = [frac(1), frac(3), frac(5)]
-    hgt = 230
+    hgt = 210
     flags = [mini_flag([], [], hgt, ('white', None, None)),
+             mini_flag(fr, PLACES[:3], hgt, ('white', None, None)),
              mini_flag(fr, PLACES[:3], hgt, ('white', 'white', None))]
     fw = flags[0].width
-    gapx = 90
+    gapx = 70
     nf = len(flags)
     x0 = (W - (nf * fw + (nf - 1) * gapx)) // 2
-    y0 = 228
+    y0 = 236
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        label = ['Testing: look at the top', 'Images: respond!'][k]
+        label = ['Look at the top', 'Screening: respond!', 'Testing: respond!'][k]
         lw = d.textlength(label, font=F_BODY_B)
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < nf - 1:
@@ -216,7 +218,7 @@ def slide4():
     fb = [(c, lab) for c, lab in zip([c for c, _, _ in fb], ['Correct', 'Incorrect', 'Too late'])]
     fx0 = 120
     fy = 536
-    d.text((fx0, fy - 32), 'After your response, a message shows the result (testing: the white circles also change color):', font=F_SMALL, fill=BLACK)
+    d.text((fx0, fy - 32), 'After your response, a message shows the result and the WHITE circles change color:', font=F_SMALL, fill=BLACK)
     for k, (fl, (c, lab)) in enumerate(zip(fbf, fb)):
         x = fx0 + k * (fl.width + 40)
         im.paste(fl, (x, fy))
@@ -243,8 +245,8 @@ def slide_learn():
     ], F_BODY)
     fr = [frac(2), frac(4), frac(6)]
     hgt = 200
-    fls = [mini_flag(fr, PLACES[:3], hgt, None, ('Incorrect!', 'red', 40)),
-           mini_flag(fr, PLACES[:3], hgt, None, ('Correct!', 'green', 40))]
+    fls = [mini_flag(fr, PLACES[:3], hgt, ('red', None, None), ('Incorrect!', 'red', 40)),
+           mini_flag(fr, PLACES[:3], hgt, ('green', None, None), ('Correct!', 'green', 40))]
     fw = fls[0].width
     gapx = 170
     x0 = (W - (2 * fw + gapx)) // 2
@@ -309,7 +311,7 @@ def slide7():
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
         (-1, []),
         (0, [('Image timing: ', True), ('In every block, all three images appear at once and stay on until you respond. '
-              'Respond within %g seconds. In the testing blocks, each trial starts with a white circle at the top.' % TIME_RESP, False)]),
+              'Respond within %g seconds. Each trial starts with a white circle at the top; the white-circled places hold more hints.' % TIME_RESP, False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),

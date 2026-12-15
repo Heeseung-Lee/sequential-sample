@@ -8,7 +8,23 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10b** (`EXP_VERSION = 'v10b-cue-scr2-25ep-pc1-fbtxt15-min04-ctr-fbcue'`).
+- **Current version, v10f** (`EXP_VERSION = 'v10f-scrcue-top-tip-fracsets'`). Same as v10b below, plus:
+  - **Screening cue:** screening now has the white ring cue on the **top** place only (precue and
+    stimulus; `RING_CUE_SCREEN`, `_cueRings()`). Testing keeps top + bottom-left. At feedback only the
+    rings that were on take the feedback color.
+  - **Hint wording:** slides 4 and 7, the ready screen and every block-start screen say that the
+    places with WHITE circles hold more hints for the task (slide 4 in bold). This is not literally
+    true in `acb` blocks (the cued bottom-left feature c is the 50% one) or in screening block 2
+    (type IV, every place 75%).
+  - **Block-start screens** are short: block name, a learn/guess line, the 4 s limit, the
+    white-circle TIP, then the pass rule and screen-out pay (screening) or the bonus table
+    (testing block 1 only).
+  - **Fractals:** fractals 1-36 (the set used in code_Eyetracking) in **fixed sets of 6**
+    (set k = 6k-5 .. 6k). Each participant gets 4 of the 6 sets, one per block, in random order,
+    and the order within each set is shuffled (1st/2nd -> A, 3rd/4th -> B, 5th/6th -> C). The
+    `fractal_sets` column logs the set per block (testing blocks first, then screening blocks).
+
+- **v10b** (`EXP_VERSION = 'v10b-cue-scr2-25ep-pc1-fbtxt15-min04-ctr-fbcue'`).
   The first v10 completers stayed at chance (about 54%) with fast responses (median RT about 0.7 s,
   16% of testing RTs under 0.4 s). v10b keeps the v10 design below (features together, ring cue in
   testing, 2-block screening) and changes:
