@@ -13,6 +13,7 @@ No shape checks in this variant, so there are 9 slides:
 Run from this folder:  python3 make_instructions.py
 """
 import os
+from math import sqrt
 import shutil
 from PIL import Image, ImageDraw, ImageFont
 
@@ -25,17 +26,17 @@ BLACK = (0, 0, 0)
 FONT = '/System/Library/Fonts/Helvetica.ttc'
 
 # study numbers shown on the slides (keep in step with main.js)
-N_TEST_BLOCKS = 2
-N_TEST_TRIALS = 200  # per block (v10b: 2 x 25 epochs; v10: 2 x 30; v9: 2 x 20; v5-v8: 1 x 320)
+N_TEST_BLOCKS = 4
+N_TEST_TRIALS = 120  # per block (v10i: 4 x 15 epochs; v10b: 2 x 25 epochs; v10: 2 x 30; v9: 2 x 20; v5-v8: 1 x 320)
 BONUS_SCALE = 0.5  # per-block bonus = table x BONUS_SCALE (main.js TEST_BONUS_SCALE)
 N_SCREEN_BLOCKS = 2
 N_COMBO = (10, 7)  # correct in a row that pass screening block 1 / 2 (v10; v9: 16; v8: 10, 6)
-N_SCREEN_MAX = (70, 100)  # trial caps (v10; v9: 60; v8: 60, 80)
+N_SCREEN_MAX = (56, 112)  # trial caps (v10n; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
 TIME_RESP = 4  # v10: from the images' onset (all three together)
 DURATION_MIN = '35'
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
-FAIL_PAY = (1.2, 1.7)  # total paid when stopped in screening block 1 / 2 (v10; v9: 1.0)
+FAIL_PAY = (1.0, 1.5)  # total paid when stopped in screening block 1 / 2 (v10m; v10b: 1.2, 1.7; v10: v9: 1.0)
 
 
 def font(size, bold=False):
@@ -108,11 +109,13 @@ PLACES = [(531, 307), (448, 457), (606, 457)]
 # the triangle in the experiment is 0.8 x the original: shrink it about its centroid
 _cx, _cy = sum(p[0] for p in PLACES) / 3, sum(p[1] for p in PLACES) / 3
 PLACES = [(round(_cx + 0.8 * (x - _cx)), round(_cy + 0.8 * (y - _cy))) for x, y in PLACES]
-# v10b: same proportions as main.js (ring radius 0.069, places (0, 0.1386) and (+-0.12, -0.0693)),
+# same proportions as main.js (ring radius 0.069; triangle side UNIT_H = unit_height, v10g 0.21),
 # with RING_R = 0.46 * FRAC_PX pixels per 0.069 units, so the feedback text fits between the rings
+UNIT_H = 0.21
 _PX = round(0.46 * 110) / 0.069
-PLACES = [(round(_cx), round(_cy - _PX * 0.1386)), (round(_cx - _PX * 0.12), round(_cy + _PX * 0.0693)),
-          (round(_cx + _PX * 0.12), round(_cy + _PX * 0.0693))]
+_TY, _LY, _LX = UNIT_H / sqrt(3), UNIT_H / (2 * sqrt(3)), UNIT_H / 2
+PLACES = [(round(_cx), round(_cy - _PX * _TY)), (round(_cx - _PX * _LX), round(_cy + _PX * _LY)),
+          (round(_cx + _PX * _LX), round(_cy + _PX * _LY))]
 FRAC_PX = 110  # v9: smaller so that the rings do not overlap (175 before)
 
 
@@ -182,6 +185,9 @@ def two_hands():
     return out
 
 
+FB_FONT = 64  # one font size for all feedback messages on the slides (v10o: Late! is short)
+
+
 def slide4():
     im = blank()
     d = ImageDraw.Draw(im)
@@ -189,45 +195,41 @@ def slide4():
     center_lines(d, 68, [
         'All three images of a flag appear at once and stay on until you respond.',
         'Press \u2018F\u2019 for Unit F or \u2018K\u2019 for Unit K within %g seconds of their onset.' % TIME_RESP,
-        'Each trial starts with a WHITE circle at the top: look there.',
-        'In the testing blocks, the lower-left circle also turns WHITE with the images.',
     ], F_BODY)
-    center_text(d, 68 + 4 * 29, 'The places with WHITE circles hold more hints for the task.', F_BODY_B)
     fr = [frac(1), frac(3), frac(5)]
     hgt = 210
     flags = [mini_flag([], [], hgt, ('white', None, None)),
-             mini_flag(fr, PLACES[:3], hgt, ('white', None, None)),
-             mini_flag(fr, PLACES[:3], hgt, ('white', 'white', None))]
+             mini_flag(fr, PLACES[:3], hgt, None)]
     fw = flags[0].width
-    gapx = 70
+    gapx = 110
     nf = len(flags)
     x0 = (W - (nf * fw + (nf - 1) * gapx)) // 2
-    y0 = 236
+    y0 = 150
     for k, fl in enumerate(flags):
         x = x0 + k * (fw + gapx)
         im.paste(fl, (x, y0))
-        label = ['Look at the top', 'Screening: respond!', 'Testing: respond!'][k]
+        label = ['Trial start', 'Images: respond!'][k]
         lw = d.textlength(label, font=F_BODY_B)
         d.text((x + (fw - lw) / 2, y0 + hgt + 8), label, font=F_BODY_B, fill=BLACK)
         if k < nf - 1:
             arrow(d, x + fw + 18, x + fw + gapx - 14, y0 + hgt // 2)
-    # feedback: a message in the middle of the flag; in testing the two white circles take its color
-    fb = [('green', 'Correct!', 40), ('red', 'Incorrect!', 40), ('yellow', 'Late! Press F or K faster!', 24)]
-    fh = 136
-    fbf = [mini_flag(fr, PLACES[:3], fh, (c, c, None), (t, c, z)) for c, t, z in fb]
+    # feedback: a message in the middle of the flag, no circles (v10j)
+    fb = [('green', 'Correct!', FB_FONT), ('red', 'Incorrect!', FB_FONT), ('yellow', 'Late!', FB_FONT)]
+    fh = 230
+    fbf = [mini_flag(fr, PLACES[:3], fh, None, (t, c, z)) for c, t, z in fb]
     fb = [(c, lab) for c, lab in zip([c for c, _, _ in fb], ['Correct', 'Incorrect', 'Too late'])]
-    fx0 = 120
-    fy = 536
-    d.text((fx0, fy - 32), 'After your response, a message shows the result and the WHITE circles change color:', font=F_SMALL, fill=BLACK)
+    fx0 = 60
+    fy = 440
+    d.text((fx0, fy - 32), 'After your response, a message in the middle of the flag shows the result:', font=F_SMALL, fill=BLACK)
     for k, (fl, (c, lab)) in enumerate(zip(fbf, fb)):
-        x = fx0 + k * (fl.width + 40)
+        x = fx0 + k * (fl.width + 30)
         im.paste(fl, (x, fy))
         lw = d.textlength(lab, font=F_SMALL)
         d.text((x + (fl.width - lw) / 2, fy + fh + 4), lab, font=F_SMALL, fill=BLACK)
     # both hands: left index finger on F, right index finger on K
     hands = two_hands()
     hx = W - 130 - hands.width
-    im.paste(hands, (hx, 560))
+    im.paste(hands, (hx, 500))
     return im
 
 
@@ -245,8 +247,8 @@ def slide_learn():
     ], F_BODY)
     fr = [frac(2), frac(4), frac(6)]
     hgt = 200
-    fls = [mini_flag(fr, PLACES[:3], hgt, ('red', None, None), ('Incorrect!', 'red', 40)),
-           mini_flag(fr, PLACES[:3], hgt, ('green', None, None), ('Correct!', 'green', 40))]
+    fls = [mini_flag(fr, PLACES[:3], hgt, None, ('Incorrect!', 'red', FB_FONT)),
+           mini_flag(fr, PLACES[:3], hgt, None, ('Correct!', 'green', FB_FONT))]
     fw = fls[0].width
     gapx = 170
     x0 = (W - (2 * fw + gapx)) // 2
@@ -311,7 +313,7 @@ def slide7():
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
         (-1, []),
         (0, [('Image timing: ', True), ('In every block, all three images appear at once and stay on until you respond. '
-              'Respond within %g seconds. Each trial starts with a white circle at the top; the white-circled places hold more hints.' % TIME_RESP, False)]),
+              'Respond within %g seconds.' % TIME_RESP, False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),

@@ -104,10 +104,10 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v10f-scrcue-top-tip-fracsets';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10o-4x120-alt-ringoff-nofbring-nocuetext-cap56-late';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
-const NSTMREP_TEST = 25;  // v10b: 2 x 25 epochs = 2 x 200 trials (v10: 2 x 30; v9: 2 x 20)
+const NSTMREP_TEST = 15;  // v10i: 4 x 15 epochs = 4 x 120 trials (v10b-h: 2 x 25; v10: 2 x 30; v9: 2 x 20)
 // per-block testing bonus = the accuracy table ($0 / 0.5 / 1 / 1.5 / 2) x TEST_BONUS_SCALE
 // (v9: 0.5 with 2 blocks, so the total bonus stays $0-2 as with v5-v8's single block), paid when
 // the block accuracy P is above TEST_BONUS_CUTS[i] (v10: 60 / 70 / 80 / 90%, as in v5-v8; v9: 55 / 60 /
@@ -123,14 +123,18 @@ const TEST_BONUS_STEPS = [0.5, 1, 1.5, 2];
 // (as the mid-gray background). During feedback all three rings turn green / red / yellow for
 // correct / wrong / miss. Screening has no cue rings (precue and stimulus without rings); its
 // feedback uses the rings as in testing.
-const FEED_TXT_Y = 0.035;  // feedback text: centre of the band between the top ring and the lower rings
-const FEED_TXT_H = 0.035;  // Correct! / Incorrect!
-const FEED_TXT_H_LATE = 0.028;  // Late! Press F or K faster! (one line, fits between the flag edges)
+// feedback text: centre of the band between the top ring and the lower rings, (pos_top[1] + pos_left[1]) / 2
+// (0.030 with unit_height 0.21; band 0.044 high between the ring edges)
+const FEED_TXT_H = 0.035;  // Correct! / Incorrect! / Late! (v10o: one size; Late! was 'Late! Press F or K faster!' at 0.028)
 const RING_FEED_COLORS = ['red', 'chartreuse', 'yellow', 'white'];  // by ifeed_color: wrong, correct, miss, neutral
 const RING_CUE_PRECUE = ['white', null, null];  // top, lower-left, lower-right (null: not drawn)
 const RING_CUE_STIM = ['white', 'white', null];
 const RING_CUE_SCREEN = ['white', null, null];  // v10c screening: top ring only, precue and stimulus
 function _cueRings() { return ((itraining === 0) ? RING_CUE_STIM : RING_CUE_SCREEN); }
+const RING_CUE_DELAY = 0.2;  // v10h: the stimulus cue rings come on 0.2 s after the stimulus onset (until then the precue ring stays)
+const RING_CUE_OFF = 0.4;  // v10i: all rings off 0.4 s after the stimulus onset (until the feedback)
+var rings_cue_now = RING_CUE_PRECUE;  // the cue rings shown in this trial's stimulus; feedback recolors only these
+var rings_cue_off = false;  // v10i: rings already turned off in this trial's stimulus
 var rings = [];
 // recolour the rings and put them back on top of the draw list (after a flag image was added);
 // colors: one color for all three, or one per ring (null: that ring is not drawn)
@@ -204,7 +208,7 @@ async function _assignOrderAtTesting() {
     _first = ((util.randint(0, 2) === 0) ? 'abc' : 'acb');
     order_source = 'random_at_testing';
   }
-  test_orders = [_first, ((_first === 'abc') ? 'acb' : 'abc')].slice(0, nblocks);
+  test_orders = _testOrders(_first);
   psychoJS.experiment.addData('test_orders', test_orders);
   psychoJS.experiment.addData('order_source', order_source);
   psychoJS.experiment.addData('pipe_condition', ((pipe_condition === null) ? '' : pipe_condition));
@@ -839,6 +843,13 @@ function _probeSeq(n) {
 // (50% on its own), so the roles are a = slot 0, b = slot 1, c = slot 2, and
 //   order 'abc' shows slots [0, 1, 2], order 'acb' shows slots [0, 2, 1].
 const ROLE_SLOTS = {abc: [0, 1, 2], acb: [0, 2, 1]};
+// v10i: testing orders alternate from the first one (abc, acb, abc, acb or acb, abc, acb, abc)
+function _testOrders(first) {
+  const other = ((first === 'abc') ? 'acb' : 'abc');
+  const out = [];
+  for (let i = 0; i < nblocks; i++) { out.push(((i % 2) === 0) ? first : other); }
+  return out;
+}
 const SLOT_NAMES = ['A', 'B', 'C'];
 
 // a random permutation of [0, 1, 2]
@@ -1224,7 +1235,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nThe WHITE circles also turn that color.\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nEach trial starts with a WHITE circle at the top of the flag: look there.\nIn the testing blocks, the lower-left circle also turns WHITE when the images appear.\nThe places with WHITE circles hold more hints for the task.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1517,7 +1528,7 @@ async function experimentInit() {
                   return s;
           }
   
-          nblocks = 2; // testing blocks: 2 = abc and acb, within participants (v9); 1 = abc or acb, between (v5-v8)
+          nblocks = 4; // testing blocks (v10i: 4, alternating abc / acb; v9-v10h: 2 = abc and acb; v5-v8: 1, between)
   nstm = 8;
   nstmrep = NSTMREP_TEST; // epochs of the 8 stimuli per testing block
   ntrials = (nstm * nstmrep);
@@ -1526,7 +1537,7 @@ async function experimentInit() {
   // _nCombo() correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
-  nscreen_train = [70, 100]; // trial cap per screening block (v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
+  nscreen_train = [56, 112]; // trial cap per screening block (v10n: [56, 112]; v10m: [50, 100]; v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
   // in v5, 121 of 125 block-1 passers passed by 60 trials; block 2 passers: median 49)
   nscreen_test = 0;
   nscreen_test_pass = 13;
@@ -1573,7 +1584,7 @@ async function experimentInit() {
           order_source = 'random';
       }
   }
-  test_orders = ((_first === 'pending') ? ['pending'] : [_first, ((_first === 'abc') ? 'acb' : 'abc')].slice(0, nblocks));
+  test_orders = ((_first === 'pending') ? ['pending'] : _testOrders(_first));
   order_from_url = ((URL_FIRST_ORDER !== null) ? 1 : 0);
   stm1 = [0, 0, 0];
   stm2 = [0, 0, 1];
@@ -1598,7 +1609,7 @@ async function experimentInit() {
   type5_C = [0, 1, 0, 1, 0, 1, 1, 0];
   // the three corners of an equilateral triangle (side unit_height) whose centroid is the
   // flag centre / fixation cross
-  unit_height = 0.24; // 0.8 x the original 0.3 (features closer together)
+  unit_height = 0.21; // v10g: 0.7 x the original 0.3 (v10: 0.24); the feedback text still fits between the rings
   pos_top = [0, (unit_height / Math.sqrt(3))];
   pos_left = [((- unit_height) / 2), ((- unit_height) / (2 * Math.sqrt(3)))];
   pos_right = [(unit_height / 2), ((- unit_height) / (2 * Math.sqrt(3)))];
@@ -1657,7 +1668,7 @@ async function experimentInit() {
   // total paid when stopped in screening (flat, screening bonus not added): at least Prolific's
   // $8/h minimum for the median screen-out time (v9: $1.00 for the ~7.4 min projected from v8 block-1
   // screen-outs with the 1.2 s window and the 3rd screening onset at 1.2 s; v8: $1.00 / $1.30 for block 1 / 2, projected ~7.2 / ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
-  fail_payment_by_block = [1.2, 1.7]; // v10b: projected screen-out ~8.7 min (block 1, $8.3/h) / ~12.1 min (block 2, $8.4/h) at ~3.55 s a trial (v10: [1.1, 1.4])
+  fail_payment_by_block = [1.0, 1.5]; // v10n (caps 56 / 112): median screen-out ~7.3 min (block 1, $8.2/h) / ~10.8 min (block 2, $8.3/h): median non-trial time 4.0 / 3.2 min (v8-v10 screen-outs) + 56 / (16 + 112) trials at ~3.6 s; v10b [1.2, 1.7]: projected screen-out ~8.7 min (block 1, $8.3/h) / ~12.1 min (block 2, $8.4/h) at ~3.55 s a trial (v10: [1.1, 1.4])
   fail_payment = fail_payment_by_block[0];
   screening_bonus_block = 0.5; // logged only (screening_bonus); not shown or paid since v7-pay
   screening_bonus = 0;
@@ -2953,7 +2964,7 @@ function init_blockRoutineBegin(snapshot) {
         }
     }
     // v10c: short block-start messages; every block says the WHITE-circle places are the most helpful
-    instruct_block = (((iblock === 1) && (itraining === 1)) ? "Learn" : "NEW flags: learn") + " which unit (F or K) each flag belongs to. Guess at first, then use the feedback.\nRespond within " + time_resp.toString() + " seconds with the F or K key.\n\n" + ((itraining === 0) ? "TIP: The places with WHITE circles (top and lower-left) hold more hints for this task. Focus on them." : "TIP: The place with the WHITE circle (top) holds more hints for this task. Focus on it.");
+    instruct_block = (((iblock === 1) && (itraining === 1)) ? "Learn" : "NEW flags: learn") + " which unit (F or K) each flag belongs to. Guess at first, then use the feedback.\nRespond within " + time_resp.toString() + " seconds with the F or K key.";  // v10k: no TIP line
     if ((itraining === 0)) {
         txt_block = ((nblocks === 1) ? "Testing block" : ("Testing block " + iblock.toString() + "/" + nblocks.toString())) + " (" + ntrials.toString() + " trials)\n\n" + instruct_block;
         if ((iblock === 1)) {
@@ -3494,7 +3505,17 @@ function stimulusRoutineEachFrame() {
       }
     }
     if (frameN === 0) {
-      _ringsOnTop(_cueRings());  // v10c: testing top + lower-left white, screening top only; above the flag and features added this frame
+      _ringsOnTop(RING_CUE_PRECUE);  // v10h: the precue ring stays (above the flag and features added this frame)
+      rings_cue_now = RING_CUE_PRECUE;
+      rings_cue_off = false;
+    }
+    if (!rings_cue_off && (rings_cue_now !== _cueRings()) && (t >= (RING_CUE_DELAY - frameTol))) {
+      _ringsOnTop(_cueRings());  // v10c: testing top + lower-left white, screening top only; v10h: 0.2 s after the stimulus onset
+      rings_cue_now = _cueRings();
+    }
+    if (!rings_cue_off && (t >= (RING_CUE_OFF - frameTol))) {
+      _ringsOff();  // v10i: all rings off 0.4 s after the stimulus onset (and none in the feedback, v10j)
+      rings_cue_off = true;
     }
     
     // *key_resp* updates: the response window opens with the third feature
@@ -3648,7 +3669,7 @@ function feedbackRoutineBegin(snapshot) {
           }
       }
       if ((iresp === NaNVal)) {
-          itxt_feed = "Late!\nPress F or K faster!";
+          itxt_feed = "Late!";
           ifeed_color = 2;
       }
       // screening test: no feedback on correctness, shorter neutral screen
@@ -3708,16 +3729,14 @@ function feedbackRoutineBegin(snapshot) {
       [image_A_feed, image_B_feed, image_C_feed].forEach(function (img) {
           feedbackComponents.push(img);
       });
-      // v10b: text for every outcome (Correct! / Incorrect! / Late! Press F or K faster!), in the
+      // v10b: text for every outcome (Correct! / Incorrect! / Late!), in the
       // ring color, at the middle of the flag: in the free band between the top ring (lower edge
       // ~0.07) and the lower rings (upper edges ~0.0), so it touches no feature or ring
-      txt_feed.setPos([0, FEED_TXT_Y]);
+      txt_feed.setPos([0, ((pos_top[1] + pos_left[1]) / 2)]);
       if ((iresp === NaNVal)) {
-          txt_feed.setText("Late! Press F or K faster!");
-          txt_feed.setHeight(FEED_TXT_H_LATE);
-      } else {
-          txt_feed.setHeight(FEED_TXT_H);
+          txt_feed.setText("Late!");  // v10o: short, same size as Correct! / Incorrect!
       }
+      txt_feed.setHeight(FEED_TXT_H);
       feedbackComponents.push(txt_feed);
       feedbackComponents.push(text_trialinfo_3);
       
@@ -3778,9 +3797,8 @@ function feedbackRoutineEachFrame() {
       });
       
       if (frameN === 0) {
-        // v10b/c: only the rings that were on in the stimulus take the feedback color
-        // (testing: top + lower-left; screening: top); the others stay off
-        _ringsOnTop(_cueRings().map(function (c) { return ((c === null) ? null : itxt_feed_ring); }));
+        // v10j: no rings in the feedback (only the text); v10b-i recolored the cue rings
+        _ringsOff();
       }
       
       // *txt_feed* updates (v9: misses only, see feedbackComponents)

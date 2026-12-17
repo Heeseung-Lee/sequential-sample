@@ -8,7 +8,30 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10f** (`EXP_VERSION = 'v10f-scrcue-top-tip-fracsets'`). Same as v10b below, plus:
+- **Current version, v10o** (`EXP_VERSION = 'v10o-4x120-alt-ringoff-nofbring-nocuetext-cap56-late'`).
+  Same as v10f below, with these changes (v10g to v10o, piloted locally only):
+  - **Spacing:** triangle side `unit_height = 0.21` (was 0.24). The feedback text sits at
+    `(pos_top[1] + pos_left[1]) / 2`, midway between the top and the lower images.
+  - **Ring timing:** the top ring is on from the precue. In testing the bottom-left ring comes on
+    0.2 s after the images (`RING_CUE_DELAY`). All rings go off 0.4 s after the images
+    (`RING_CUE_OFF`), in screening too. There are **no rings during the feedback**.
+  - **Testing:** **4 blocks of 120 trials** (`nblocks = 4`, `NSTMREP_TEST = 15`). The orders
+    alternate: abc, acb, abc, acb or acb, abc, acb, abc (`_testOrders`). The first order is still
+    drawn from DataPipe when testing starts. All 6 fractal sets are used (4 testing + 2 screening).
+  - **No cue text:** no slide, ready screen, block screen or Prolific text tells participants to
+    look at the circles or says that circled places hold more hints. The TIP lines are gone, so
+    the v10f hint-wording caveat no longer applies. Slide 4 shows "Trial start" (top ring) ->
+    "Images: respond!" (no rings).
+  - **Feedback text:** Correct! / Incorrect! / **Late!** (was "Late! Press F or K faster!"), all at
+    `FEED_TXT_H = 0.035`.
+  - **Screening caps:** 56 and 112 trials (`nscreen_train`, was 70 / 100). Screen-out pay is
+    $1.00 / $1.50 in total. Median screen-out time is about 7.3 / 10.8 min, so the rate is about
+    $8.2 / $8.3 per hour. This uses the median non-trial time of v8-v10 screen-outs (4.0 / 3.2 min)
+    and about 3.6 s a trial.
+  - **Duration:** about 35 min expected (slide 7). Completers get $10 plus up to $4 bonus
+    ($0-1 per block, cuts 60 / 70 / 80 / 90%).
+
+- **v10f** (`EXP_VERSION = 'v10f-scrcue-top-tip-fracsets'`). Same as v10b below, plus:
   - **Screening cue:** screening now has the white ring cue on the **top** place only (precue and
     stimulus; `RING_CUE_SCREEN`, `_cueRings()`). Testing keeps top + bottom-left. At feedback only the
     rings that were on take the feedback color.
