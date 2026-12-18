@@ -50,7 +50,7 @@ function _localNumParam(name) {
 }
 
 // CHECK MODE: trials per testing block for a quick run-through. Set to null for the
-// real experiment (120 trials per block). Local check: ?ntest=<n>
+// real experiment (128 trials per block). Local check: ?ntest=<n>
 const CHECK_NTRIALS_TEST = _localNumParam('ntest');
 // CHECK MODE: trial cap per screening block. Set to null for the real experiment (70 and
 // 80 trials). Local check: ?nscreen=<n>
@@ -104,12 +104,34 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v10p-4x120-alt-ringoff-nofbring-nocuetext-cap56-late-base9';  // + block order (DataPipe, drawn when testing starts)
+// v10q: 4 testing blocks x 128 trials; trials 1-64 of each block show only the top and lower-left
+// features (lower-right hidden), 65-128 all three; the only ring is the top one in the precue
+// (screening and testing), off at the stimulus onset. Pay as v10p, but the +$1.00 bonus from 70%
+// (60-70%: +$0.50); base $10 (v10p: $9).
+// v10r (not run): as v10q, and screening block 1 hid the lower-right feature in its first 8 trials.
+// v10s: 4 testing blocks x 120 trials in three phases of 40: top feature only, top + lower-left,
+// all three. Screening always shows all three. Rings and pay as v10q.
+const EXP_VERSION = 'v10t-4x120-phase20-50-50-top-topLL-all-precueonly-scr90-base10-b70';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
-const NSTMREP_TEST = 15;  // v10i: 4 x 15 epochs = 4 x 120 trials (v10b-h: 2 x 25; v10: 2 x 30; v9: 2 x 20)
+const NSTMREP_TEST = 15;  // v10s: 4 x 15 epochs = 4 x 120 trials (v10q/r: 4 x 16; v10i-p: 4 x 15; v10b-h: 2 x 25; v10: 2 x 30; v9: 2 x 20)
+// v10s: each testing block runs in three phases: trials 1-PHASE1_END show only the 1st feature of the
+// block's order (top), PHASE1_END+1 - PHASE2_END the 1st and 2nd (top + lower-left), then all three.
+// v10t: 20 / 50 / 50 trials (ends 20, 70); v10s: 40 / 40 / 40. Screening always shows all three.
+// Local check: ?phase1=<n>&phase2=<n> set the two phase ends (e.g. ?ntest=12&phase1=2&phase2=7).
+const PHASE1_END = (_localNumParam('phase1') || 20);
+const PHASE2_END = (_localNumParam('phase2') || 70);
+function _nShown() {
+  if ((itraining === 1)) {
+    return 3;
+  }
+  return ((ctrial <= PHASE1_END) ? 1 : ((ctrial <= PHASE2_END) ? 2 : 3));
+}
+var n_shown = 3;  // features shown in this trial: the first n_shown of the block's order
+var show_third = true;
 // per-block testing bonus by the block accuracy P (v10p, as in attention_feedback_interaction_type1
-// but with 75%): P < 55%: -$0.50; 55% <= P < 60%: $0; 60% <= P <= 75%: +$0.50; P > 75%: +$1.00.
+// v10q: same cuts): P < 55%: -$0.50; 55% <= P < 60%: $0; 60% <= P < 70%: +$0.50; P >= 70%: +$1.00.
+// (v10p: +$0.50 up to 75%, +$1.00 above 75%.)
 // The blocks are summed and the total bonus is floored at $0 (total_payment), so 4 blocks pay $0-4.
 // (v10-v10o: $0 / 0.25 / 0.5 / 0.75 / 1 above 60 / 70 / 80 / 90%; v9: cuts 55 / 60 / 70 / 80%.)
 // v10: the three features appear together (v9 and before: one at a time, and in v9 the 3rd was
@@ -129,7 +151,8 @@ const RING_CUE_STIM = ['white', 'white', null];
 const RING_CUE_SCREEN = ['white', null, null];  // v10c screening: top ring only, precue and stimulus
 function _cueRings() { return ((itraining === 0) ? RING_CUE_STIM : RING_CUE_SCREEN); }
 const RING_CUE_DELAY = 0.2;  // v10h: the stimulus cue rings come on 0.2 s after the stimulus onset (until then the precue ring stays)
-const RING_CUE_OFF = 0.4;  // v10i: all rings off 0.4 s after the stimulus onset (until the feedback)
+const RING_CUE_OFF = 0.4;  // v10i-p: all rings off 0.4 s after the stimulus onset (v10q: not used)
+// v10q: the only ring is the top one in the precue (screening and testing); it goes off at the stimulus onset
 var rings_cue_now = RING_CUE_PRECUE;  // the cue rings shown in this trial's stimulus; feedback recolors only these
 var rings_cue_off = false;  // v10i: rings already turned off in this trial's stimulus
 var rings = [];
@@ -151,11 +174,11 @@ function _ringsOff() {
 function _testIncent(p) {
   if (p < 0.55) { return -0.5; }
   if (p < 0.6) { return 0; }
-  if (p <= 0.75) { return 0.5; }
+  if (p < 0.7) { return 0.5; }
   return 1.0;
 }
 function _bonusTable() {
-  return ('P < 55%: -$0.50\n55% \u2264 P < 60%: $0\n60% \u2264 P \u2264 75%: +$0.50\n75% < P: +$1.00'
+  return ('P < 55%: -$0.50\n55% \u2264 P < 60%: $0\n60% \u2264 P < 70%: +$0.50\nP \u2265 70%: +$1.00'
     + '\n(Your total bonus cannot go below $0.)');
 }
 // Order given to every participant regardless of DataPipe ('abc' or 'acb'); null = use
@@ -1224,7 +1247,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, all three images of a flag appear at once and stay on until you respond.\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, the images of a flag appear at once and stay on until you respond\n(in each testing block: only the top image in trials 1-" + PHASE1_END.toString() + ", the top and lower-left images\nin trials " + (PHASE1_END + 1).toString() + "-" + PHASE2_END.toString() + ", and all three images from trial " + (PHASE2_END + 1).toString() + ").\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1526,7 +1549,7 @@ async function experimentInit() {
   // _nCombo() correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
-  nscreen_train = [56, 112]; // trial cap per screening block (v10n: [56, 112]; v10m: [50, 100]; v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
+  nscreen_train = [56, 90]; // trial cap per screening block (v10s: [56, 90]; v10n: [56, 112]; v10m: [50, 100]; v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
   // in v5, 121 of 125 block-1 passers passed by 60 trials; block 2 passers: median 49)
   nscreen_test = 0;
   nscreen_test_pass = 13;
@@ -1653,11 +1676,11 @@ async function experimentInit() {
   NaNVal = 1000;
   pos_trialinfo_x = (- 0.6);
   pos_trialinfo_y = 0.35;
-  base_payment = 9; // paid on completing all testing blocks, plus the testing bonus only (v10p; $10 before)
+  base_payment = 10; // paid on completing all testing blocks, plus the testing bonus only (v10q: $10; v10p: $9; $10 before)
   // total paid when stopped in screening (flat, screening bonus not added): at least Prolific's
   // $8/h minimum for the median screen-out time (v9: $1.00 for the ~7.4 min projected from v8 block-1
   // screen-outs with the 1.2 s window and the 3rd screening onset at 1.2 s; v8: $1.00 / $1.30 for block 1 / 2, projected ~7.2 / ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
-  fail_payment_by_block = [1.0, 1.5]; // v10n (caps 56 / 112): median screen-out ~7.3 min (block 1, $8.2/h) / ~10.8 min (block 2, $8.3/h): median non-trial time 4.0 / 3.2 min (v8-v10 screen-outs) + 56 / (16 + 112) trials at ~3.6 s; v10b [1.2, 1.7]: projected screen-out ~8.7 min (block 1, $8.3/h) / ~12.1 min (block 2, $8.4/h) at ~3.55 s a trial (v10: [1.1, 1.4])
+  fail_payment_by_block = [1.0, 1.3]; // v10s (caps 56 / 90): median screen-out ~7.3 min (block 1, $8.2/h) / ~9.6 min (block 2, $8.2/h; $8/h = $1.28); v10n (56 / 112): block 2 ~10.8 min: median non-trial time 4.0 / 3.2 min (v8-v10 screen-outs) + 56 / (16 + 112) trials at ~3.6 s; v10b [1.2, 1.7]: projected screen-out ~8.7 min (block 1, $8.3/h) / ~12.1 min (block 2, $8.4/h) at ~3.55 s a trial (v10: [1.1, 1.4])
   fail_payment = fail_payment_by_block[0];
   screening_bonus_block = 0.5; // logged only (screening_bonus); not shown or paid since v7-pay
   screening_bonus = 0;
@@ -2955,7 +2978,7 @@ function init_blockRoutineBegin(snapshot) {
     // v10c: short block-start messages; every block says the WHITE-circle places are the most helpful
     instruct_block = (((iblock === 1) && (itraining === 1)) ? "Learn" : "NEW flags: learn") + " which unit (F or K) each flag belongs to. Guess at first, then use the feedback.\nRespond within " + time_resp.toString() + " seconds with the F or K key.";  // v10k: no TIP line
     if ((itraining === 0)) {
-        txt_block = ((nblocks === 1) ? "Testing block" : ("Testing block " + iblock.toString() + "/" + nblocks.toString())) + " (" + ntrials.toString() + " trials)\n\n" + instruct_block;
+        txt_block = ((nblocks === 1) ? "Testing block" : ("Testing block " + iblock.toString() + "/" + nblocks.toString())) + " (" + ntrials.toString() + " trials)\n\n" + instruct_block + "\nTrials 1-" + PHASE1_END.toString() + ": only the top image. Trials " + (PHASE1_END + 1).toString() + "-" + PHASE2_END.toString() + ": the top and lower-left images.\nFrom trial " + (PHASE2_END + 1).toString() + ": all three images.";
         if ((iblock === 1)) {
             // payment rules before the first testing block
             txt_block += "\n\nBonus per block, by your percentage of correct choices (P):\n" + _bonusTable() + "\nComplete " + ((nblocks === 1) ? "the block" : "all blocks") + " to receive $" + base_payment.toString() + " plus your bonus.";
@@ -3174,6 +3197,10 @@ function precueRoutineBegin(snapshot) {
     fastwarning = 0;
     irepstm = (repstm_loop.thisRepN + 1);
     itime_precue = time_precue;
+    n_shown = _nShown();  // v10s: 1 / 2 / 3 features in testing trials 1-40 / 41-80 / 81-120; screening 3
+    show_third = (n_shown === 3);
+    psychoJS.experiment.addData('n_shown', n_shown);
+    psychoJS.experiment.addData('show_third', (show_third ? 1 : 0));
     isTest = ((itraining === 1) && (ctrial > intrain));
     text_blockcount = ((("Block = " + iblock.toString()) + "/") + inblocks.toString());
     text_trial = ((((text_blockcount + "\nTrial = ") + ctrial.toString()) + "/") + ((itraining === 1) ? intrain : intrials).toString());
@@ -3475,8 +3502,12 @@ function stimulusRoutineEachFrame() {
       }
     });
     
-    // the three features: each stays on from its onset until the routine ends
+    // the three features: each stays on from its onset until the routine ends (v10q: the 3rd only
+    // when show_third; v10s: only the first n_shown)
     for (let k = 0; k < 3; k++) {
+      if ((k >= n_shown)) {
+        continue;
+      }
       const img = seq_images[k];
       const tOn = seq_onsets[k];
       const tOff = Infinity;
@@ -3494,17 +3525,8 @@ function stimulusRoutineEachFrame() {
       }
     }
     if (frameN === 0) {
-      _ringsOnTop(RING_CUE_PRECUE);  // v10h: the precue ring stays (above the flag and features added this frame)
-      rings_cue_now = RING_CUE_PRECUE;
-      rings_cue_off = false;
-    }
-    if (!rings_cue_off && (rings_cue_now !== _cueRings()) && (t >= (RING_CUE_DELAY - frameTol))) {
-      _ringsOnTop(_cueRings());  // v10c: testing top + lower-left white, screening top only; v10h: 0.2 s after the stimulus onset
-      rings_cue_now = _cueRings();
-    }
-    if (!rings_cue_off && (t >= (RING_CUE_OFF - frameTol))) {
-      _ringsOff();  // v10i: all rings off 0.4 s after the stimulus onset (and none in the feedback, v10j)
-      rings_cue_off = true;
+      _ringsOff();  // v10q: the precue ring goes off at the stimulus onset; no rings during the stimulus
+      rings_cue_off = true;  // (v10h-p: top ring until 0.2 s, top + lower-left 0.2-0.4 s, then off)
     }
     
     // *key_resp* updates: the response window opens with the third feature
@@ -3715,8 +3737,10 @@ function feedbackRoutineBegin(snapshot) {
       // keep track of which components have finished
       feedbackComponents = [];
       feedbackComponents.push(Flag_feed);
-      [image_A_feed, image_B_feed, image_C_feed].forEach(function (img) {
-          feedbackComponents.push(img);
+      [image_A_feed, image_B_feed, image_C_feed].forEach(function (img, j) {
+          if ((seq_slots.indexOf(j) < n_shown)) {  // v10q/s: the hidden features stay hidden
+              feedbackComponents.push(img);
+          }
       });
       // v10b: text for every outcome (Correct! / Incorrect! / Late!), in the
       // ring color, at the middle of the flag: in the free band between the top ring (lower edge
@@ -3770,8 +3794,8 @@ function feedbackRoutineEachFrame() {
       }
       
       
-      // *image_A/B/C_feed* updates: on for the whole feedback screen
-      [image_A_feed, image_B_feed, image_C_feed].forEach(function (img) {
+      // *image_A/B/C_feed* updates: on for the whole feedback screen (v10q: the features shown)
+      [image_A_feed, image_B_feed, image_C_feed].filter(function (img, j) { return (seq_slots.indexOf(j) < n_shown); }).forEach(function (img) {
         if (t >= 0.0 && img.status === PsychoJS.Status.NOT_STARTED) {
           img.tStart = t;
           img.frameNStart = frameN;
@@ -4127,7 +4151,7 @@ function feedback_blockRoutineBegin(snapshot) {
       if ((itraining === 0)) {
           // testing-block bonus by block accuracy (v5: no penalty; before v5: -0.5 / 0 / +0.5 / +1
           // at 55 / 60 / 75%)
-          incent = _testIncent(pcorrect); // v10p: -0.5 / 0 / +0.5 / +1 at 55 / 60 / 75%
+          incent = _testIncent(pcorrect); // v10q: -0.5 / 0 / +0.5 / +1 at 55 / 60 / 70% (v10p: 75%)
           testing_bonus = (Math.round(((testing_bonus + incent) * 100)) / 100); // no float residue
           // completers get base + testing bonus (no negative bonus since v5; kept as a guard)
           total_payment = (base_payment + Math.max(0, testing_bonus));

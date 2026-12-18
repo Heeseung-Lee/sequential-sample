@@ -8,7 +8,41 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10p** (`EXP_VERSION = 'v10p-4x120-alt-ringoff-nofbring-nocuetext-cap56-late-base9'`).
+- **Current version, v10t** (`EXP_VERSION = 'v10t-4x120-phase20-50-50-top-topLL-all-precueonly-scr90-base10-b70'`).
+  As v10s below, but the testing phases are **20 / 50 / 50** trials (`PHASE1_END = 20`, `PHASE2_END = 70`):
+  trials 1-20 top only, 21-70 top + lower-left, 71-120 all three. Local check: `?phase1=<n>&phase2=<n>`,
+  e.g. `?skipscreen=1&ntest=12&phase1=2&phase2=7`.
+- **v10s** (phases 40 / 40 / 40).
+  Rings, pay ($10 base, bonus +$1 at >= 70%) and duration text (43 min) as v10q. Testing: 4 blocks of
+  **120 trials** (`NSTMREP_TEST = 15`) in three phases of 40 (`N_PHASE_TEST`): trials 1-40 show only the
+  top feature (A), 41-80 top + lower-left (abc: A + B; acb: A + C), 81-120 all three; the feedback
+  shows the same features. Best possible accuracy per phase: 75% / 75% / 100%. Screening always shows
+  all three. Columns `n_shown` (1/2/3) and `show_third`. Local check: `?nphase=<n>`, e.g.
+  `?skipscreen=1&ntest=12&nphase=4`.
+  Screening caps **56 / 90** (`nscreen_train`; block 2 was 112). Screen-out pay **$1.00 / $1.30**
+  (`fail_payment_by_block`; block 2 was $1.50): the median block-2 screen-out takes about 9.6 min
+  (3.2 min non-trial time + (16 + 90) trials x 3.6 s), so about $8.2/h ($8/h would be $1.28).
+- **v10r** (not run; `EXP_VERSION = 'v10r-4x128-third65-scr1third9-precueonly-base10-b70'`).
+  As v10q below, and screening block 1 also hides the lower-right feature in its first 8 trials
+  (`N_NO_THIRD_SCREEN1`; block 2 shows all three from the start). Local check: `?nothird=<n>` sets
+  the testing count, e.g. `?skipscreen=1&ntest=40&nothird=20`.
+- **v10q** (`EXP_VERSION = 'v10q-4x128-third65-precueonly-base10-b70'`). Same as v10p below, with:
+  - **Testing:** 4 blocks of **128 trials** (`NSTMREP_TEST = 16`). In trials 1-64 of each block
+    (`N_NO_THIRD_TEST`) only the top and lower-left features are shown, in the stimulus and the
+    feedback; the lower-right one (the 3rd of the block's order: c in abc, b in acb) is hidden.
+    From trial 65 all three. Screening shows all three (v10r: except block-1 trials 1-8). Column `show_third` (0/1); a hidden
+    feature keeps its value in `seq3_val` and has `seq3_onset_drawn` = 1000 (NaN).
+    With A and B only (abc) or A and C only (acb) the best possible accuracy is 75%.
+  - **Rings:** the only ring is the top one in the precue (screening and testing); it goes off at
+    the stimulus onset. No lower-left ring, no ring during the stimulus or the feedback.
+  - The slides, ready screen and testing block screen say that the lower-right image does not
+    appear in the first 64 trials of each testing block.
+  - **Bonus cuts (as attention_feedback_interaction_type1):** per block P < 55% -$0.50,
+    55% <= P < 60% $0, 60% <= P < 70% +$0.50, **P >= 70% +$1.00** (v10p: +$0.50 up to 75%, +$1.00
+    above). **Base $10** (v10p: $9), total bonus floored at $0, so $10-14.
+  - **Duration:** about 43 min expected (slide 7; v10p completers took a median 40.6 min for
+    480 trials, plus about 2 min for the 32 extra trials).
+- **v10p** (`EXP_VERSION = 'v10p-4x120-alt-ringoff-nofbring-nocuetext-cap56-late-base9'`).
   Same as v10f below, with these changes (v10g to v10p; v10o was live briefly with the old pay):
   - **Spacing:** triangle side `unit_height = 0.21` (was 0.24). The feedback text sits at
     `(pos_top[1] + pos_left[1]) / 2`, midway between the top and the lower images.

@@ -27,16 +27,17 @@ FONT = '/System/Library/Fonts/Helvetica.ttc'
 
 # study numbers shown on the slides (keep in step with main.js)
 N_TEST_BLOCKS = 4
-N_TEST_TRIALS = 120  # per block (v10i: 4 x 15 epochs; v10b: 2 x 25 epochs; v10: 2 x 30; v9: 2 x 20; v5-v8: 1 x 320)
+N_TEST_TRIALS = 120  # per block (v10t: phases 20 / 50 / 50; v10s: 4 x 15 epochs, 3 phases of 40; v10q: 4 x 16 epochs; v10i: 4 x 15 epochs; v10b: 2 x 25 epochs; v10: 2 x 30; v9: 2 x 20; v5-v8: 1 x 320)
 BONUS_SCALE = 0.5  # per-block bonus = table x BONUS_SCALE (main.js TEST_BONUS_SCALE)
 N_SCREEN_BLOCKS = 2
 N_COMBO = (10, 7)  # correct in a row that pass screening block 1 / 2 (v10; v9: 16; v8: 10, 6)
-N_SCREEN_MAX = (56, 112)  # trial caps (v10n; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
+N_SCREEN_MAX = (56, 90)  # trial caps (v10s; v10n: 56, 112; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
 TIME_RESP = 4  # v10: from the images' onset (all three together)
-DURATION_MIN = '35'
-BASE_PAY = 9
+DURATION_MIN = '43'
+PHASE_ENDS = (20, 70)  # v10t: testing trials 1-20 top image only, 21-70 top + lower-left, 71-120 all three (v10s: 40, 80)
+BASE_PAY = 10
 SCREEN_BONUS = 0.5
-FAIL_PAY = (1.0, 1.5)  # total paid when stopped in screening block 1 / 2 (v10m; v10b: 1.2, 1.7; v10: v9: 1.0)
+FAIL_PAY = (1.0, 1.3)  # total paid when stopped in screening block 1 / 2 (v10s; v10m: 1.0, 1.5; v10b: 1.2, 1.7; v10: v9: 1.0)
 
 
 def font(size, bold=False):
@@ -193,7 +194,7 @@ def slide4():
     d = ImageDraw.Draw(im)
     title_footer(d, 'Task')
     center_lines(d, 68, [
-        'All three images of a flag appear at once and stay on until you respond.',
+        'The images of a flag appear at once and stay on until you respond.',
         'Press \u2018F\u2019 for Unit F or \u2018K\u2019 for Unit K within %g seconds of their onset.' % TIME_RESP,
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
@@ -312,8 +313,10 @@ def slide7():
         (0, ([('1 testing block', True), (' of %d trials.' % N_TEST_TRIALS, False)] if N_TEST_BLOCKS == 1 else
              [('%d testing blocks' % N_TEST_BLOCKS, True), (', each consisting of %d trials.' % N_TEST_TRIALS, False)])),
         (-1, []),
-        (0, [('Image timing: ', True), ('In every block, all three images appear at once and stay on until you respond. '
-              'Respond within %g seconds.' % TIME_RESP, False)]),
+        (0, [('Image timing: ', True), ('In every block, the images appear at once and stay on until you respond. '
+              'In each testing block, only the top image appears in trials 1-%d, the top and lower-left '
+              'images in trials %d-%d, and all three images from trial %d. Respond within %g seconds.'
+              % (PHASE_ENDS[0], PHASE_ENDS[0] + 1, PHASE_ENDS[1], PHASE_ENDS[1] + 1, TIME_RESP), False)]),
         (-1, []),
         (0, [('In each block', True), (', you will learn a new set of emblems for Unit F and Unit K.', False)]),
         (-1, []),
@@ -338,11 +341,11 @@ def slide8():
               % ('the testing block' if N_TEST_BLOCKS == 1 else 'each testing block') +
               'Chance performance is 50%.', False)]),
     ])
-    y = center_lines(d, y + 2, [   # v10p bonus rule (main.js _testIncent)
+    y = center_lines(d, y + 2, [   # v10q bonus rule (main.js _testIncent)
         'P < 55%: −$0.50',
         '55% ≤ P < 60%: $0',
-        '60% ≤ P ≤ 75%: +$0.50',
-        '75% < P: +$1.00',
+        '60% ≤ P < 70%: +$0.50',
+        'P ≥ 70%: +$1.00',
         '(Your total bonus cannot go below $0.)',
     ], F_BODY)
     bullets(d, 74, y + 18, [
