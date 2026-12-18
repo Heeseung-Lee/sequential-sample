@@ -8,7 +8,12 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10t** (`EXP_VERSION = 'v10t-4x120-phase20-50-50-top-topLL-all-precueonly-scr90-base10-b70'`).
+- **Current version, v10u** (`EXP_VERSION = 'v10u-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr90-base10-b70'`).
+  As v10t, with a **0.5 s precue** (`time_precue`; was 1 s) and **no rings at all** (the precue is the empty
+  flag; slide 4 "Trial start" shows the empty flag).
+  About 3.2 s a trial, so completers take about 36 min; the slides say **about 38 min**. Pay as v10t
+  ($10 base + $0-4 bonus; screen-outs $1.00 / $1.30, about $8.7 / $9.0 per hour at ~6.9 / ~8.7 min).
+- **v10t** (live 2026-12-18, e932ad6; `EXP_VERSION = 'v10t-4x120-phase20-50-50-top-topLL-all-precueonly-scr90-base10-b70'`).
   As v10s below, but the testing phases are **20 / 50 / 50** trials (`PHASE1_END = 20`, `PHASE2_END = 70`):
   trials 1-20 top only, 21-70 top + lower-left, 71-120 all three. Local check: `?phase1=<n>&phase2=<n>`,
   e.g. `?skipscreen=1&ntest=12&phase1=2&phase2=7`.

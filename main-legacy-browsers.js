@@ -109,9 +109,10 @@ let redirect_url = FORM_URL_COMPLETED;
 // (screening and testing), off at the stimulus onset. Pay as v10p, but the +$1.00 bonus from 70%
 // (60-70%: +$0.50); base $10 (v10p: $9).
 // v10r (not run): as v10q, and screening block 1 hid the lower-right feature in its first 8 trials.
+// v10u: as v10t, with a 0.5 s precue (was 1 s) and no rings at all (was the top ring in the precue).
 // v10s: 4 testing blocks x 120 trials in three phases of 40: top feature only, top + lower-left,
 // all three. Screening always shows all three. Rings and pay as v10q.
-const EXP_VERSION = 'v10t-4x120-phase20-50-50-top-topLL-all-precueonly-scr90-base10-b70';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10u-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr90-base10-b70';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
 const NSTMREP_TEST = 15;  // v10s: 4 x 15 epochs = 4 x 120 trials (v10q/r: 4 x 16; v10i-p: 4 x 15; v10b-h: 2 x 25; v10: 2 x 30; v9: 2 x 20)
@@ -1560,7 +1561,7 @@ async function experimentInit() {
   nCombo_master = nCombo_by_block[0];
   nblock_total = (nblocks + npractice_blocks);
   screen_skip = (CHECK_SKIP_SCREENING ? npractice_blocks : 0); // screening blocks skipped (check mode)
-  time_precue = 1.0; // empty flag (testing: with the top cue ring) before the features (v10b: 1 s; v10: 0.5 s; v9: 0.3 s)
+  time_precue = 0.5; // empty flag before the features (v10u: 0.5 s, no ring; v10b-t: 1 s with the top ring; v10: 0.5 s; v9: 0.3 s)
   // onsets (s) of the features shown 1st (top), 2nd (bottom-left) and 3rd (bottom-right):
   // one at a time, at 0, 0.5 and 2 s in testing and 0, 0.5 and 1.2 s in screening (v9; v8 = v6
   // timing, 0, 0.5 and 2 s everywhere;
@@ -3287,7 +3288,7 @@ function precueRoutineEachFrame() {
       Flag_precue.frameNStart = frameN;  // exact frame index
       
       Flag_precue.setAutoDraw(true);
-      _ringsOnTop(RING_CUE_PRECUE);  // v10c: only the top ring (white) in the precue, screening and testing
+      _ringsOff();  // v10u: no rings at all (v10c-t: the top ring in the precue)
     }
     
     

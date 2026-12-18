@@ -33,7 +33,7 @@ N_SCREEN_BLOCKS = 2
 N_COMBO = (10, 7)  # correct in a row that pass screening block 1 / 2 (v10; v9: 16; v8: 10, 6)
 N_SCREEN_MAX = (56, 90)  # trial caps (v10s; v10n: 56, 112; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
 TIME_RESP = 4  # v10: from the images' onset (all three together)
-DURATION_MIN = '43'
+DURATION_MIN = '38'
 PHASE_ENDS = (20, 70)  # v10t: testing trials 1-20 top image only, 21-70 top + lower-left, 71-120 all three (v10s: 40, 80)
 BASE_PAY = 10
 SCREEN_BONUS = 0.5
@@ -199,7 +199,7 @@ def slide4():
     ], F_BODY)
     fr = [frac(1), frac(3), frac(5)]
     hgt = 210
-    flags = [mini_flag([], [], hgt, ('white', None, None)),
+    flags = [mini_flag([], [], hgt, None),  # v10u: empty flag, no ring
              mini_flag(fr, PLACES[:3], hgt, None)]
     fw = flags[0].width
     gapx = 110
