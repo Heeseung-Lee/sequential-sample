@@ -119,7 +119,7 @@ let redirect_url = FORM_URL_COMPLETED;
 // v10u: as v10t, with a 0.5 s precue (was 1 s) and no rings at all (was the top ring in the precue).
 // v10s: 4 testing blocks x 120 trials in three phases of 40: top feature only, top + lower-left,
 // all three. Screening always shows all three. Rings and pay as v10q.
-const EXP_VERSION = 'v10u-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr90-base10-b70';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10v-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr80-100-latekeys-base10-b70';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
 const NSTMREP_TEST = 15;  // v10s: 4 x 15 epochs = 4 x 120 trials (v10q/r: 4 x 16; v10i-p: 4 x 15; v10b-h: 2 x 25; v10: 2 x 30; v9: 2 x 20)
@@ -153,6 +153,8 @@ var show_third = true;
 // feedback text: centre of the band between the top ring and the lower rings, (pos_top[1] + pos_left[1]) / 2
 // (0.030 with unit_height 0.21; band 0.044 high between the ring edges)
 const FEED_TXT_H = 0.035;  // Correct! / Incorrect! / Late! (v10o: one size; Late! was 'Late! Press F or K faster!' at 0.028)
+const FEED_TXT_H_LATE = 0.028;  // v10v: testing only, 'Late! Press F or K.' (one line between the flag edges, as in v10b)
+const LATE_TXT_TEST = 'Late! Press F or K.';
 const RING_FEED_COLORS = ['red', 'chartreuse', 'yellow', 'white'];  // by ifeed_color: wrong, correct, miss, neutral
 const RING_CUE_PRECUE = ['white', null, null];  // top, lower-left, lower-right (null: not drawn)
 const RING_CUE_STIM = ['white', 'white', null];
@@ -1255,7 +1257,7 @@ function readyRoutineBegin(snapshot) {
       return Scheduler.Event.NEXT;
     }
     //--- Prepare to start Routine 'ready' ---
-    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, the images of a flag appear at once and stay on until you respond\n(in each testing block: only the top image in trials 1-" + PHASE1_END.toString() + ", the top and lower-left images\nin trials " + (PHASE1_END + 1).toString() + "-" + PHASE2_END.toString() + ", and all three images from trial " + (PHASE2_END + 1).toString() + ").\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! (yellow).\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nWhen you are ready, press the space bar to start.");
+    ready_txt.setText("From now on, you will respond with the F and K keys.\nPlease place your index fingers on the F and K keys.\n\nOn each trial, the images of a flag appear at once and stay on until you respond\n(in each testing block: only the top image in trials 1-" + PHASE1_END.toString() + ", the top and lower-left images\nin trials " + (PHASE1_END + 1).toString() + "-" + PHASE2_END.toString() + ", and all three images from trial " + (PHASE2_END + 1).toString() + ").\nRespond within " + time_resp.toString() + " seconds of the images' onset.\nAfter each response, a message in the middle of the flag shows your result:\nCorrect! (green), Incorrect! (red), or Late! Press F or K. (yellow).\nPlease do not respond carelessly: responses faster than " + rt_too_fast.toString() + " seconds give a " + time_fast_warning.toString() + "-second warning.\n\nWhen you are ready, press the space bar to start.");
     ready_key.keys = undefined;
     ready_key.rt = undefined;
     _ready_allKeys = [];
@@ -1557,7 +1559,7 @@ async function experimentInit() {
   // _nCombo() correct in a row. With nscreen_test > 0, a block not passed by then ends
   // with a test of nscreen_test trials without feedback (each stimulus twice, random order),
   // passed by nscreen_test_pass correct; with nscreen_test = 0 it fails at the cap.
-  nscreen_train = [56, 90]; // trial cap per screening block (v10s: [56, 90]; v10n: [56, 112]; v10m: [50, 100]; v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
+  nscreen_train = [80, 100]; // trial cap per screening block (v10v: [80, 100]; v10s: [56, 90]; v10n: [56, 112]; v10m: [50, 100]; v10; v9: [60]; v8: [60, 80]) (block 1 was 70 before v6-cap60:
   // in v5, 121 of 125 block-1 passers passed by 60 trials; block 2 passers: median 49)
   nscreen_test = 0;
   nscreen_test_pass = 13;
@@ -3688,7 +3690,7 @@ function feedbackRoutineBegin(snapshot) {
           }
       }
       if ((iresp === NaNVal)) {
-          itxt_feed = "Late!";
+          itxt_feed = ((itraining === 0) ? LATE_TXT_TEST : "Late!");  // v10v: testing reminds of the keys
           ifeed_color = 2;
       }
       // screening test: no feedback on correctness, shorter neutral screen
@@ -3754,10 +3756,15 @@ function feedbackRoutineBegin(snapshot) {
       // ring color, at the middle of the flag: in the free band between the top ring (lower edge
       // ~0.07) and the lower rings (upper edges ~0.0), so it touches no feature or ring
       txt_feed.setPos([0, ((pos_top[1] + pos_left[1]) / 2)]);
-      if ((iresp === NaNVal)) {
-          txt_feed.setText("Late!");  // v10o: short, same size as Correct! / Incorrect!
-      }
       txt_feed.setHeight(FEED_TXT_H);
+      if ((iresp === NaNVal)) {
+          if ((itraining === 0)) {  // v10v: testing, 'Late! Press F or K.' a little smaller
+              txt_feed.setText(LATE_TXT_TEST);
+              txt_feed.setHeight(FEED_TXT_H_LATE);
+          } else {
+              txt_feed.setText("Late!");  // v10o: short, same size as Correct! / Incorrect!
+          }
+      }
       feedbackComponents.push(txt_feed);
       feedbackComponents.push(text_trialinfo_3);
       

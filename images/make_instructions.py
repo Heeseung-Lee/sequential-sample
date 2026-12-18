@@ -31,7 +31,7 @@ N_TEST_TRIALS = 120  # per block (v10t: phases 20 / 50 / 50; v10s: 4 x 15 epochs
 BONUS_SCALE = 0.5  # per-block bonus = table x BONUS_SCALE (main.js TEST_BONUS_SCALE)
 N_SCREEN_BLOCKS = 2
 N_COMBO = (10, 7)  # correct in a row that pass screening block 1 / 2 (v10; v9: 16; v8: 10, 6)
-N_SCREEN_MAX = (56, 90)  # trial caps (v10s; v10n: 56, 112; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
+N_SCREEN_MAX = (80, 100)  # trial caps (v10v; v10s: 56, 90; v10n: 56, 112; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
 TIME_RESP = 4  # v10: from the images' onset (all three together)
 DURATION_MIN = '38'
 PHASE_ENDS = (20, 70)  # v10t: testing trials 1-20 top image only, 21-70 top + lower-left, 71-120 all three (v10s: 40, 80)

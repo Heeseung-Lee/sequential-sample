@@ -8,7 +8,16 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10u** (`EXP_VERSION = 'v10u-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr90-base10-b70'`).
+- **Current version, v10v** (`EXP_VERSION = 'v10v-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr80-100-latekeys-base10-b70'`).
+  As v10u, with two changes. In testing, a missed response shows **"Late! Press F or K."** (`LATE_TXT_TEST`,
+  height `FEED_TXT_H_LATE` = 0.028; screening still shows "Late!"). The screening block-1 cap is **80**
+  trials and the block-2 cap **100** (`nscreen_train = [80, 100]`; was 56 / 90; slide 7 updated). Basis:
+  attention_cues + attention_justprecue screening (same timing: blank 0.5 s precue, 4 s window, 1.5 s
+  feedback; 3.05 s a trial). Type I (7 in a row, n=127) passes 74% by 56, 83% by 80, 89% by 130; with
+  no ring, passers need a median of 18-27 trials (v10p's top ring: 10). Type IV (7 in a row, n=113)
+  passes 50% by 90, 56% by 100, 69% by 130. Screen-outs (~3.2 min outside trials): block 1 about 7.3 min
+  (~$8.2/h at $1.00), block 2 about 9.3 min (~$8.4/h at $1.30, with ~20 block-1 trials).
+- **v10u** (live 2026-12-18, 403b35e; `EXP_VERSION = 'v10u-4x120-phase20-50-50-top-topLL-all-noring-precue05-scr90-base10-b70'`).
   As v10t, with a **0.5 s precue** (`time_precue`; was 1 s) and **no rings at all** (the precue is the empty
   flag; slide 4 "Trial start" shows the empty flag).
   About 3.2 s a trial, so completers take about 36 min; the slides say **about 38 min**. Pay as v10t
