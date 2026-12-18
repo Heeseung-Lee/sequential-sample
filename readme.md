@@ -8,8 +8,8 @@ outcome and the shape checks were removed.
 
 ## Design
 
-- **Current version, v10o** (`EXP_VERSION = 'v10o-4x120-alt-ringoff-nofbring-nocuetext-cap56-late'`).
-  Same as v10f below, with these changes (v10g to v10o, piloted locally only):
+- **Current version, v10p** (`EXP_VERSION = 'v10p-4x120-alt-ringoff-nofbring-nocuetext-cap56-late-base9'`).
+  Same as v10f below, with these changes (v10g to v10p; v10o was live briefly with the old pay):
   - **Spacing:** triangle side `unit_height = 0.21` (was 0.24). The feedback text sits at
     `(pos_top[1] + pos_left[1]) / 2`, midway between the top and the lower images.
   - **Ring timing:** the top ring is on from the precue. In testing the bottom-left ring comes on
@@ -28,8 +28,13 @@ outcome and the shape checks were removed.
     $1.00 / $1.50 in total. Median screen-out time is about 7.3 / 10.8 min, so the rate is about
     $8.2 / $8.3 per hour. This uses the median non-trial time of v8-v10 screen-outs (4.0 / 3.2 min)
     and about 3.6 s a trial.
-  - **Duration:** about 35 min expected (slide 7). Completers get $10 plus up to $4 bonus
-    ($0-1 per block, cuts 60 / 70 / 80 / 90%).
+  - **Duration:** about 35 min expected (slide 7).
+  - **Pay (v10p):** completers get a **$9** base (`base_payment`; $10 before) plus a bonus per
+    testing block by accuracy P (`_testIncent`): P < 55% -$0.50, 55% <= P < 60% $0,
+    60% <= P <= 75% +$0.50, P > 75% +$1.00. This follows attention_feedback_interaction_type1,
+    but with 75% instead of 70%. The block bonuses are summed and the total is floored at $0, so
+    completers get $9-13 in total. Estimated from v8 first-120-trial accuracies: mean total bonus
+    about $0.68, and about 41% of completers get $0.
 
 - **v10f** (`EXP_VERSION = 'v10f-scrcue-top-tip-fracsets'`). Same as v10b below, plus:
   - **Screening cue:** screening now has the white ring cue on the **top** place only (precue and

@@ -34,7 +34,7 @@ N_COMBO = (10, 7)  # correct in a row that pass screening block 1 / 2 (v10; v9: 
 N_SCREEN_MAX = (56, 112)  # trial caps (v10n; v10m: 50, 100; v10: 70, 100; v9: 60; v8: 60, 80)
 TIME_RESP = 4  # v10: from the images' onset (all three together)
 DURATION_MIN = '35'
-BASE_PAY = 10
+BASE_PAY = 9
 SCREEN_BONUS = 0.5
 FAIL_PAY = (1.0, 1.5)  # total paid when stopped in screening block 1 / 2 (v10m; v10b: 1.2, 1.7; v10: v9: 1.0)
 
@@ -338,12 +338,12 @@ def slide8():
               % ('the testing block' if N_TEST_BLOCKS == 1 else 'each testing block') +
               'Chance performance is 50%.', False)]),
     ])
-    y = center_lines(d, y + 2, [
-        'P ≤ 60%: $0',
-        '60%% < P ≤ 70%%: $%.2f' % (0.5 * BONUS_SCALE),
-        '70%% < P ≤ 80%%: $%.2f' % (1 * BONUS_SCALE),
-        '80%% < P ≤ 90%%: $%.2f' % (1.5 * BONUS_SCALE),
-        '90%% < P: $%.2f' % (2 * BONUS_SCALE),
+    y = center_lines(d, y + 2, [   # v10p bonus rule (main.js _testIncent)
+        'P < 55%: −$0.50',
+        '55% ≤ P < 60%: $0',
+        '60% ≤ P ≤ 75%: +$0.50',
+        '75% < P: +$1.00',
+        '(Your total bonus cannot go below $0.)',
     ], F_BODY)
     bullets(d, 74, y + 18, [
         (1, [((('If you complete the testing block, you will receive $%d plus your testing bonus.' if N_TEST_BLOCKS == 1 else

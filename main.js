@@ -111,17 +111,14 @@ let redirect_url = FORM_URL_COMPLETED;
 // abc or acb between participants, precue 0.25 s, feedback 1.25 s; v4 (not deployed): as v3, with 21 testing epochs,
 // precue 0.25 s and feedback 1.25 s; v3: 2 screening blocks, 9 in a row, caps 70 and 80
 // trials, 18 testing epochs, precue 0.5 s, feedback 1.5 s; v2: 10 in a row within 130)
-const EXP_VERSION = 'v10o-4x120-alt-ringoff-nofbring-nocuetext-cap56-late';  // + block order (DataPipe, drawn when testing starts)
+const EXP_VERSION = 'v10p-4x120-alt-ringoff-nofbring-nocuetext-cap56-late-base9';  // + block order (DataPipe, drawn when testing starts)
 // testing block length: NSTMREP_TEST epochs of the 8 stimuli (v9: 2 blocks x 20 epochs = 2 x 160
 // trials; v5-v8: 1 block x 40 epochs; keep the instruction slides in step)
 const NSTMREP_TEST = 15;  // v10i: 4 x 15 epochs = 4 x 120 trials (v10b-h: 2 x 25; v10: 2 x 30; v9: 2 x 20)
-// per-block testing bonus = the accuracy table ($0 / 0.5 / 1 / 1.5 / 2) x TEST_BONUS_SCALE
-// (v9: 0.5 with 2 blocks, so the total bonus stays $0-2 as with v5-v8's single block), paid when
-// the block accuracy P is above TEST_BONUS_CUTS[i] (v10: 60 / 70 / 80 / 90%, as in v5-v8; v9: 55 / 60 /
-// 70 / 80%, lowered because its first 32 trials without the 3rd feature capped a block at 95%)
-const TEST_BONUS_SCALE = 0.5;
-const TEST_BONUS_CUTS = [0.6, 0.7, 0.8, 0.9];
-const TEST_BONUS_STEPS = [0.5, 1, 1.5, 2];
+// per-block testing bonus by the block accuracy P (v10p, as in attention_feedback_interaction_type1
+// but with 75%): P < 55%: -$0.50; 55% <= P < 60%: $0; 60% <= P <= 75%: +$0.50; P > 75%: +$1.00.
+// The blocks are summed and the total bonus is floored at $0 (total_payment), so 4 blocks pay $0-4.
+// (v10-v10o: $0 / 0.25 / 0.5 / 0.75 / 1 above 60 / 70 / 80 / 90%; v9: cuts 55 / 60 / 70 / 80%.)
 // v10: the three features appear together (v9 and before: one at a time, and in v9 the 3rd was
 // hidden in the first 8 screening / 32 testing trials of a block). Outline rings at the three
 // places (top, lower-left, lower-right) carry the cue: in the precue only the top ring is white;
@@ -159,22 +156,14 @@ function _ringsOff() {
   rings.forEach(function (r) { r.setAutoDraw(false); });
 }
 function _testIncent(p) {
-  let x = 0;
-  for (let i = 0; i < TEST_BONUS_CUTS.length; i++) {
-    if (p > TEST_BONUS_CUTS[i]) {
-      x = TEST_BONUS_STEPS[i];
-    }
-  }
-  return (x * TEST_BONUS_SCALE);
+  if (p < 0.55) { return -0.5; }
+  if (p < 0.6) { return 0; }
+  if (p <= 0.75) { return 0.5; }
+  return 1.0;
 }
 function _bonusTable() {
-  const c = TEST_BONUS_CUTS.map(function (v) { return (Math.round(v * 100).toString() + '%'); });
-  const f = function (x) { return ('+$' + (x * TEST_BONUS_SCALE).toFixed(2)); };
-  let s = ('P \u2264 ' + c[0] + ': $0');
-  for (let i = 0; i < c.length; i++) {
-    s += (((i < (c.length - 1)) ? ('\n' + c[i] + ' < P \u2264 ' + c[i + 1] + ': ') : ('\n' + c[i] + ' < P: ')) + f(TEST_BONUS_STEPS[i]));
-  }
-  return s;
+  return ('P < 55%: -$0.50\n55% \u2264 P < 60%: $0\n60% \u2264 P \u2264 75%: +$0.50\n75% < P: +$1.00'
+    + '\n(Your total bonus cannot go below $0.)');
 }
 // Order given to every participant regardless of DataPipe ('abc' or 'acb'); null = use
 // DataPipe's balanced conditions. ?first= in the URL still takes precedence.
@@ -1671,7 +1660,7 @@ async function experimentInit() {
   NaNVal = 1000;
   pos_trialinfo_x = (- 0.6);
   pos_trialinfo_y = 0.35;
-  base_payment = 10; // paid on completing all testing blocks, plus the testing bonus only
+  base_payment = 9; // paid on completing all testing blocks, plus the testing bonus only (v10p; $10 before)
   // total paid when stopped in screening (flat, screening bonus not added): at least Prolific's
   // $8/h minimum for the median screen-out time (v9: $1.00 for the ~7.4 min projected from v8 block-1
   // screen-outs with the 1.2 s window and the 3rd screening onset at 1.2 s; v8: $1.00 / $1.30 for block 1 / 2, projected ~7.2 / ~9.8 min). Before v7-pay: $1.00 + $0.50 per block passed (v6-fb075) or $0.50 + $0.50 (v5).
@@ -4145,7 +4134,7 @@ function feedback_blockRoutineBegin(snapshot) {
       if ((itraining === 0)) {
           // testing-block bonus by block accuracy (v5: no penalty; before v5: -0.5 / 0 / +0.5 / +1
           // at 55 / 60 / 75%)
-          incent = _testIncent(pcorrect); // v9: cuts 55 / 60 / 70 / 80%, halved per block (2 blocks)
+          incent = _testIncent(pcorrect); // v10p: -0.5 / 0 / +0.5 / +1 at 55 / 60 / 75%
           testing_bonus = (Math.round(((testing_bonus + incent) * 100)) / 100); // no float residue
           // completers get base + testing bonus (no negative bonus since v5; kept as a guard)
           total_payment = (base_payment + Math.max(0, testing_bonus));
